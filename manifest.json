@@ -1,8 +1,21 @@
 {
   "name": "PMFX GOLD BOT",
   "short_name": "PMFX Gold",
+  "description": "XAU/USD Smart Trading Signals",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#5a189a",
-  "theme_color": "#ff0a54"
+  "background_color": "#0A0A0F",
+  "theme_color": "#D4AF37",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
