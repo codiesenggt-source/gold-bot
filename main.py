@@ -209,44 +209,35 @@ def icon_512():
     return FileResponse("icon-512.png", media_type="image/png")
 
 
+# ─── Background Market Checker ───
 def market_check():
     global last_signal
     try:
         url = f"https://api.twelvedata.com/price?symbol=XAU/USD&apikey={API_KEY}"
-        data = requests.get(url, timeout=10).json()
+        data = requests.get(url).json()
         current_price = float(data["price"])
-        signal, rsi, sma5, sma10, confidence, conditions = evaluate(current_price)
-
+        signal, rsi, sma5, sma10 = get_signal_logic(current_price)
         if signal in ("BUY", "SELL") and signal != last_signal:
             entry, sl, tp = build_levels(signal, current_price)
             emoji = "🟢 <b>BUY</b>" if signal == "BUY" else "🔴 <b>SELL</b>"
             msg = (
-                f"📊 <b>PMFX GOLD BOT — Signal</b>\n\n"
+                f"📊 PMFX GOLD BOT — New Signal!\n\n"
                 f"{emoji} XAU/USD\n\n"
-                f"Entry: {entry}\nStop Loss: {sl}\nTake Profit: {tp}\n\n"
-                f"📈 RSI: {rsi}   •   Confidence: {confidence}%\n"
-                f"📊 SMA5: {sma5}   SMA10: {sma10}"
+                f"Entry: {entry}\n"
+                f"Stop Loss: {sl}\n"
+                f"Take Profit: {tp}\n\n"
+                f"📈 RSI: {rsi}\n"
+                f"📊 SMA5: {sma5}\n"
+                f"📊 SMA10: {sma10}"
             )
             send_telegram(msg)
-            history.append({
-                "ts": int(time.time()),
-                "time": datetime.now(timezone(timedelta(hours=8))).strftime("%m-%d %H:%M"),
-                "price": entry,
-                "signal": signal,
-                "entry": entry,
-                "sl": sl,
-                "tp": tp,
-                "confidence": confidence
-            })
-            save_history()
-
         last_signal = signal
     except Exception as e:
-        print("check error:", e)
-
+        print("Check error:", e)
 
 scheduler = BackgroundScheduler()
 scheduler.add_job(market_check, "interval", minutes=1)
-scheduler.start()
-scheduler.add_job(market_check, "interval", minutes=1)
-scheduler.start()
+
+# ✅ Only start if NOT already running — THIS IS THE FIX
+if not scheduler.running:
+    scheduler.start()
