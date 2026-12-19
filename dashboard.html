@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gold Bot — XAU/USD</title>
+    <title>PMFX GOLD BOT</title>
     <style>
         * {
             margin: 0;
@@ -12,23 +13,24 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         body {
-            background: #131722;
+            background: linear-gradient(135deg, #5a189a 0%, #9d4edd 50%, #ff0a54 100%);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 20px;
-            color: #d1d4dc;
+            color: #ffffff;
         }
         .container {
-            background: #1e222d;
+            background: rgba(20, 20, 40, 0.85);
             border-radius: 12px;
-            border: 1px solid #2a2e39;
+            border: 1px solid rgba(255, 255, 255, 0.15);
             padding: 40px 30px;
             width: 100%;
             max-width: 420px;
             text-align: center;
+            box-shadow: 0 0 35px rgba(90, 24, 154, 0.5);
         }
         h1 {
             font-size: 1.5rem;
@@ -37,7 +39,7 @@
         }
         .subtitle {
             font-size: 0.85rem;
-            color: #787b86;
+            color: #c9b1ff;
             margin-bottom: 35px;
         }
         .price {
@@ -64,13 +66,13 @@
             margin-bottom: 25px;
         }
         .level-box {
-            background: #2a2e39;
+            background: rgba(255, 255, 255, 0.08);
             padding: 15px 10px;
             border-radius: 6px;
         }
         .level-label {
             font-size: 0.75rem;
-            color: #787b86;
+            color: #c9b1ff;
             margin-bottom: 6px;
         }
         .level-value {
@@ -80,13 +82,13 @@
         }
         .time {
             font-size: 0.75rem;
-            color: #787b86;
+            color: #c9b1ff;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>💰 Gold Bot</h1>
+        <h1>💰 PMFX GOLD BOT</h1>
         <p class="subtitle">XAU/USD — Spot Gold</p>
 
         <div class="price" id="price">--.--</div>
