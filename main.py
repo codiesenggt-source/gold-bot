@@ -14,28 +14,33 @@ API_KEY = os.getenv("API_KEY")
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 
-price_history = deque(maxlen=30)
+price_history = deque(maxlen=80)
 last_signal = None
-HISTORY_FILE = "signal_history.json"
+
+TRADES_FILE = "trades.json"
 
 
-def load_history():
+def load_trades():
     try:
-        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+        with open(TRADES_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return []
 
 
-def save_history():
+def save_trades():
     try:
-        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-            json.dump(history[-50:], f)
+        with open(TRADES_FILE, "w", encoding="utf-8") as f:
+            json.dump(trades[-100:], f)
     except Exception:
         pass
 
 
-history = load_history()
+trades = load_trades()
+
+
+def now_str():
+    return datetime.now(timezone(timedelta(hours=8))).strftime("%m-%d %H:%M")
 
 
 def send_telegram(text):
@@ -48,6 +53,7 @@ def send_telegram(text):
         pass
 
 
+# ─── Indicators ─────────────────────────────────────────────
 def calculate_rsi(prices, period=14):
     if len(prices) < period + 1:
         return 50.0
@@ -72,6 +78,40 @@ def calculate_sma(prices, period):
     return round(sum(prices[-period:]) / period, 2)
 
 
+def ema_value(values, period):
+    if len(values) < period:
+        return None
+    k = 2 / (period + 1)
+    e = sum(values[:period]) / period
+    for v in values[period:]:
+        e = v * k + e * (1 - k)
+    return e
+
+
+def macd_state(prices):
+    # Needs ~35+ samples for a stable MACD(12,26,9)
+    if len(prices) < 35:
+        return None
+    macd_vals = []
+    for i in range(35, len(prices) + 1):
+        seg = prices[:i]
+        e12 = ema_value(seg, 12)
+        e26 = ema_value(seg, 26)
+        macd_vals.append(e12 - e26)
+    macd = macd_vals[-1]
+    signal = ema_value(macd_vals, 9)
+    hist = macd - signal
+    prev_signal = ema_value(macd_vals[:-1], 9)
+    prev_hist = macd_vals[-2] - prev_signal
+    return {
+        "macd": round(macd, 3),
+        "signal": round(signal, 3),
+        "hist": round(hist, 3),
+        "rising": hist > prev_hist,
+        "falling": hist < prev_hist,
+    }
+
+
 def market_status():
     now = datetime.now(timezone(timedelta(hours=8)))
     wd = now.weekday()
@@ -93,6 +133,11 @@ def evaluate(current_price):
         sma5 = calculate_sma(prices, 5)
         sma10 = calculate_sma(prices, 10)
 
+    macd = macd_state(prices)
+    macd_ready = macd is not None
+    macd_buy = bool(macd_ready and macd["hist"] > 0 and macd["rising"])
+    macd_sell = bool(macd_ready and macd["hist"] < 0 and macd["falling"])
+
     trend_up = bool(sma10 and current_price > sma10)
     trend_down = bool(sma10 and current_price < sma10)
     above_sma5 = bool(sma5 and current_price > sma5)
@@ -100,9 +145,13 @@ def evaluate(current_price):
     rsi_buy_zone = 30 <= rsi <= 60
     rsi_sell_zone = 40 <= rsi <= 70
 
-    if trend_up and rsi_buy_zone and above_sma5:
+    # MACD confirmation required once enough data exists; ignored on cold start
+    buy_ok = trend_up and rsi_buy_zone and above_sma5 and (not macd_ready or macd_buy)
+    sell_ok = trend_down and rsi_sell_zone and below_sma5 and (not macd_ready or macd_sell)
+
+    if buy_ok:
         signal = "BUY"
-    elif trend_down and rsi_sell_zone and below_sma5:
+    elif sell_ok:
         signal = "SELL"
     else:
         signal = "HOLD"
@@ -115,6 +164,8 @@ def evaluate(current_price):
     if sma5 and sma10:
         if (sma5 > sma10 and signal == "BUY") or (sma5 < sma10 and signal == "SELL"):
             confidence += 12
+    if macd_ready and ((signal == "BUY" and macd_buy) or (signal == "SELL" and macd_sell)):
+        confidence += 10
     if signal == "HOLD":
         confidence = min(confidence, 55)
     confidence = max(5, min(98, confidence))
@@ -126,10 +177,10 @@ def evaluate(current_price):
         "rsi_sell_zone": rsi_sell_zone,
         "above_sma5": above_sma5,
         "below_sma5": below_sma5,
-        "sma_cross_up": bool(sma5 and sma10 and sma5 > sma10),
-        "sma_cross_down": bool(sma5 and sma10 and sma5 < sma10),
+        "macd_buy": macd_buy,
+        "macd_sell": macd_sell,
     }
-    return signal, rsi, sma5, sma10, confidence, conditions
+    return signal, rsi, sma5, sma10, confidence, conditions, macd
 
 
 def build_levels(signal, current_price):
@@ -146,6 +197,31 @@ def build_levels(signal, current_price):
     return entry, sl, tp
 
 
+# ─── Outcome tracking: mark open trades as WIN (TP) / LOSS (SL) ───
+def check_open_trades(price):
+    changed = False
+    for t in trades:
+        if t.get("status") != "open":
+            continue
+        if t["signal"] == "BUY":
+            if price >= t["tp"]:
+                t.update(status="win", exit=round(price, 2), reason="✅ TP HIT", closed_at=now_str())
+                changed = True
+            elif price <= t["sl"]:
+                t.update(status="loss", exit=round(price, 2), reason="❌ SL HIT", closed_at=now_str())
+                changed = True
+        elif t["signal"] == "SELL":
+            if price <= t["tp"]:
+                t.update(status="win", exit=round(price, 2), reason="✅ TP HIT", closed_at=now_str())
+                changed = True
+            elif price >= t["sl"]:
+                t.update(status="loss", exit=round(price, 2), reason="❌ SL HIT", closed_at=now_str())
+                changed = True
+    if changed:
+        save_trades()
+
+
+# ─── Routes ─────────────────────────────────────────────────
 @app.get("/")
 def read_root():
     return FileResponse("dashboard.html")
@@ -157,7 +233,8 @@ def get_signal():
         url = f"https://api.twelvedata.com/price?symbol=XAU/USD&apikey={API_KEY}"
         data = requests.get(url, timeout=10).json()
         current_price = float(data["price"])
-        signal, rsi, sma5, sma10, confidence, conditions = evaluate(current_price)
+        check_open_trades(current_price)
+        signal, rsi, sma5, sma10, confidence, conditions, macd = evaluate(current_price)
         entry, sl, tp = build_levels(signal, current_price)
         open_flag, status_text = market_status()
         return {
@@ -170,6 +247,7 @@ def get_signal():
             "rsi": rsi,
             "sma5": sma5,
             "sma10": sma10,
+            "macd": macd,
             "confidence": confidence,
             "conditions": conditions,
             "market_open": open_flag,
@@ -182,7 +260,25 @@ def get_signal():
 
 @app.get("/history")
 def get_history():
-    return {"history": history[-30:]}
+    return {"history": list(reversed(trades[-30:]))}
+
+
+@app.get("/stats")
+def get_stats():
+    closed = [t for t in trades if t.get("status") in ("win", "loss")]
+    wins = [t for t in closed if t["status"] == "win"]
+    losses = [t for t in closed if t["status"] == "loss"]
+    open_n = [t for t in trades if t.get("status") == "open"]
+    win_rate = round(len(wins) / len(closed) * 100, 1) if closed else 0
+    avg_conf = round(sum(t.get("confidence", 50) for t in trades) / len(trades), 1) if trades else 0
+    return {
+        "total": len(trades),
+        "wins": len(wins),
+        "losses": len(losses),
+        "open": len(open_n),
+        "win_rate": win_rate,
+        "avg_confidence": avg_conf
+    }
 
 
 @app.get("/candles")
@@ -209,35 +305,46 @@ def icon_512():
     return FileResponse("icon-512.png", media_type="image/png")
 
 
-# ─── Background Market Checker ───
 def market_check():
     global last_signal
     try:
         url = f"https://api.twelvedata.com/price?symbol=XAU/USD&apikey={API_KEY}"
-        data = requests.get(url).json()
+        data = requests.get(url, timeout=10).json()
         current_price = float(data["price"])
-        signal, rsi, sma5, sma10 = get_signal_logic(current_price)
+        check_open_trades(current_price)
+        signal, rsi, sma5, sma10, confidence, conditions, macd = evaluate(current_price)
+
         if signal in ("BUY", "SELL") and signal != last_signal:
             entry, sl, tp = build_levels(signal, current_price)
             emoji = "🟢 <b>BUY</b>" if signal == "BUY" else "🔴 <b>SELL</b>"
+            macd_txt = f"📊 MACD Hist: {macd['hist']}" if macd else "📊 MACD: warming up…"
             msg = (
-                f"📊 PMFX GOLD BOT — New Signal!\n\n"
+                f"📊 <b>PMFX GOLD BOT — Signal</b>\n\n"
                 f"{emoji} XAU/USD\n\n"
-                f"Entry: {entry}\n"
-                f"Stop Loss: {sl}\n"
-                f"Take Profit: {tp}\n\n"
-                f"📈 RSI: {rsi}\n"
-                f"📊 SMA5: {sma5}\n"
-                f"📊 SMA10: {sma10}"
+                f"Entry: {entry}\nStop Loss: {sl}\nTake Profit: {tp}\n\n"
+                f"📈 RSI: {rsi}   •   Confidence: {confidence}%\n"
+                f"📊 SMA5: {sma5}   SMA10: {sma10}\n"
+                f"{macd_txt}"
             )
             send_telegram(msg)
+            trades.append({
+                "id": len(trades) + 1,
+                "time": now_str(),
+                "signal": signal,
+                "entry": entry,
+                "sl": sl,
+                "tp": tp,
+                "confidence": confidence,
+                "status": "open"
+            })
+            save_trades()
+
         last_signal = signal
     except Exception as e:
-        print("Check error:", e)
+        print("check error:", e)
+
 
 scheduler = BackgroundScheduler()
 scheduler.add_job(market_check, "interval", minutes=1)
-
-# ✅ Only start if NOT already running — THIS IS THE FIX
 if not scheduler.running:
     scheduler.start()

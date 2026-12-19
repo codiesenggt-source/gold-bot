@@ -4,208 +4,306 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PMFX GOLD BOT</title>
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
-
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0A0A0F">
+    <link rel="icon" type="image/png" href="/icon-192.png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        body { background: #0f172a; color: white; min-height: 100vh; padding: 20px; max-width: 900px; margin: 0 auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
-        .logo { font-size: 24px; font-weight: 700; color: #facc15; }
-        .market-status { padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; }
-        .status-open { background: #16a34a; }
-        .status-closed { background: #475569; }
-        .price-card { background: #1e293b; border-radius: 16px; padding: 24px; margin-bottom: 24px; border: 1px solid #334155; }
-        .pair { font-size: 14px; color: #94a3b8; margin-bottom: 12px; }
-        .price-row { display: flex; justify-content: space-between; align-items: center; }
-        .price { font-size: 42px; font-weight: 700; }
-        .signal { padding: 12px 28px; border-radius: 12px; font-size: 20px; font-weight: 700; }
-        .buy { background: #16a34a; }
-        .sell { background: #dc2626; }
-        .hold { background: #3b82f6; }
-        .updated { font-size: 12px; color: #64748b; margin-top: 8px; }
-        .section-title { font-size: 14px; color: #94a3b8; margin: 28px 0 12px; text-transform: uppercase; letter-spacing: 1px; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-        .card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
-        .card-label { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
-        .card-value { font-size: 20px; font-weight: 600; }
-        .confidence-bar { height: 10px; background: linear-gradient(to right, #dc2626, #facc15, #16a34a); border-radius: 5px; margin-top: 8px; }
-        .confidence-fill { height: 100%; background: white; border-radius: 5px; width: 0%; transition: width 0.5s; }
-        .toggles { display: flex; gap: 20px; margin: 24px 0; }
-        .toggle-item { display: flex; align-items: center; gap: 8px; }
-        .toggle { width: 44px; height: 24px; background: #475569; border-radius: 12px; position: relative; cursor: pointer; }
-        .toggle.active { background: #16a34a; }
-        .toggle::after { content: ''; position: absolute; width: 18px; height: 18px; background: white; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.2s; }
-        .toggle.active::after { transform: translateX(20px); }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; font-size: 14px; }
-        th { color: #94a3b8; font-weight: 500; }
-        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #334155; font-size: 12px; color: #64748b; display: flex; justify-content: space-between; }
+        body {
+            background: radial-gradient(1200px 600px at 20% -10%, rgba(124,58,237,.35), transparent),
+                        radial-gradient(1000px 500px at 110% 10%, rgba(255,10,84,.25), transparent),
+                        #130a24;
+            min-height: 100vh;
+            color: #f1eefe;
+            padding: 16px;
+        }
+        .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+            border-radius: 14px; padding: 14px 18px;
+        }
+        .brand h1 { font-size: 1.25rem; letter-spacing: .5px; }
+        .brand p { font-size: .75rem; color: #b7a6e8; margin-top: 2px; }
+        .badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+        .badge { font-size: .75rem; padding: 6px 12px; border-radius: 999px; font-weight: 600; }
+        .badge.open { background: rgba(34,197,94,.15); color: #4ade80; border: 1px solid rgba(34,197,94,.35); }
+        .badge.closed { background: rgba(244,63,94,.12); color: #fb7185; border: 1px solid rgba(244,63,94,.3); }
+        .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; animation:pulse 1.6s infinite; }
+        .dot.g { background:#4ade80; } .dot.r { background:#fb7185; }
+        @keyframes pulse { 0%{opacity:1} 50%{opacity:.35} 100%{opacity:1} }
+
+        .price-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+        .price-block .label { font-size: .75rem; color:#b7a6e8; }
+        .price { font-size: 2.6rem; font-weight: 800; margin-top: 4px; transition: color .3s; }
+        .signal-badge { padding: 14px 34px; border-radius: 12px; font-size: 1.2rem; font-weight: 700; letter-spacing: 1px; }
+        .signal-badge.buy { background: linear-gradient(90deg,#059669,#10b981); color: #fff; box-shadow: 0 0 24px rgba(16,185,129,.35); }
+        .signal-badge.sell { background: linear-gradient(90deg,#e11d48,#f43f5e); color: #fff; box-shadow: 0 0 24px rgba(244,63,94,.35); }
+        .signal-badge.hold { background: rgba(148,163,184,.18); color: #cbd5e1; }
+
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+        @media (max-width: 720px){ .grid2 { grid-template-columns: 1fr; } .grid4 { grid-template-columns: repeat(2,1fr); } }
+        .card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 16px; }
+        .card h2 { font-size: .9rem; color: #c7b8f3; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .stat-cell { background: rgba(255,255,255,.06); border-radius: 12px; padding: 14px; text-align: center; }
+        .stat-cell .l { font-size: .68rem; color:#b7a6e8; text-transform:uppercase; letter-spacing:.5px; }
+        .stat-cell .v { font-size: 1.5rem; font-weight: 800; margin-top: 6px; }
+        .stat-cell .v.green { color:#4ade80; } .stat-cell .v.red { color:#fb7185; } .stat-cell .v.gold { color:#fbbf24; } .stat-cell .v.amber { color:#fcd34d; }
+
+        .levels { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+        .level { background: rgba(255,255,255,.06); border-radius: 10px; padding: 12px; text-align: center; }
+        .level .l { font-size: .7rem; color:#b7a6e8; }
+        .level .v { font-size: 1.05rem; font-weight: 700; margin-top: 4px; }
+
+        .conf-row { display:flex; align-items:center; gap:12px; }
+        .bar { flex:1; height:10px; background: rgba(255,255,255,.1); border-radius:999px; overflow:hidden; }
+        .bar > i { display:block; height:100%; background: linear-gradient(90deg,#7c3aed,#f43f5e); border-radius:999px; transition: width .5s; }
+        .conf-val { font-weight:700; min-width:56px; text-align:right; }
+        .ind-row { margin-top:8px; font-size:.85rem; color:#c7b8f3; }
+
+        .cond-row { display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border-radius:8px; font-size:.83rem; margin-bottom:6px; background: rgba(255,255,255,.04); }
+        .cond-row.on { background: rgba(34,197,94,.1); }
+        .cond-row.off { opacity:.55; }
+
+        table { width:100%; border-collapse: collapse; font-size:.82rem; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.08); }
+        th { color:#b7a6e8; font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.5px; }
+        td.buy { color:#4ade80; font-weight:700; } td.sell { color:#fb7185; font-weight:700; }
+        .empty { text-align:center; color:#9b8cc9; padding:18px 0 !important; }
+        .tag { font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:999px; }
+        .tag.win { background:rgba(34,197,94,.15); color:#4ade80; }
+        .tag.loss { background:rgba(244,63,94,.15); color:#fb7185; }
+        .tag.open { background:rgba(251,191,36,.15); color:#fcd34d; }
+
+        .controls { display:flex; gap:10px; flex-wrap:wrap; }
+        button { background: rgba(255,255,255,.08); color:#f1eefe; border:1px solid rgba(255,255,255,.15); padding:10px 16px; border-radius:10px; font-size:.83rem; cursor:pointer; }
+        button:hover { background: rgba(255,255,255,.15); }
+        .foot { text-align:center; font-size:.72rem; color:#8f7fc4; padding: 6px 0 18px; }
     </style>
 </head>
 <body>
+<div class="wrap">
+
     <div class="header">
-        <div style="display:flex; align-items:center; gap:10px;">
-    <img src="icon-192.png" alt="PMFX" style="height:36px; width:36px; border-radius:8px;">
-    <span style="font-size:22px; font-weight:700; color:#facc15;">PMFX</span>
-</div>
-        <div class="market-status status-closed" id="marketStatus">Market Closed</div>
+        <div class="brand">
+            <h1>💰 PMFX GOLD BOT</h1>
+            <p>XAU/USD · Spot Gold · RSI + SMA + MACD Confluence</p>
+        </div>
+        <div class="badges">
+            <span class="badge closed" id="marketBadge"><span class="dot r"></span>Checking…</span>
+            <span class="badge" style="background:rgba(124,58,237,.18);color:#c4b5fd;">Auto · 30s</span>
+        </div>
     </div>
 
     <div class="price-card">
-        <div class="pair">GOLD / US DOLLAR • SPOT</div>
-        <div class="price-row">
-            <div class="price" id="livePrice">--</div>
-            <div class="signal hold" id="signal">HOLD</div>
+        <div class="price-block">
+            <div class="label">LIVE PRICE (USD/oz)</div>
+            <div class="price" id="price">--.--</div>
         </div>
-        <div class="updated">Updated: <span id="lastUpdate">--</span></div>
+        <div class="signal-badge hold" id="signal">HOLD</div>
     </div>
 
-    <div class="section-title">Trade Levels</div>
-    <div class="grid">
-        <div class="card">
-            <div class="card-label">ENTRY PRICE</div>
-            <div class="card-value" id="entryPrice">--</div>
-        </div>
-        <div class="card">
-            <div class="card-label">STOP LOSS</div>
-            <div class="card-value" id="stopLoss">--</div>
-        </div>
-        <div class="card">
-            <div class="card-label">TAKE PROFIT</div>
-            <div class="card-value" id="takeProfit">--</div>
+    <div class="card">
+        <h2>📊 Performance Stats · Win-Rate Tracker</h2>
+        <div class="grid4">
+            <div class="stat-cell"><div class="l">Win Rate</div><div class="v gold" id="statWinRate">--%</div></div>
+            <div class="stat-cell"><div class="l">Wins ✅</div><div class="v green" id="statWins">0</div></div>
+            <div class="stat-cell"><div class="l">Losses ❌</div><div class="v red" id="statLosses">0</div></div>
+            <div class="stat-cell"><div class="l">Open Trades 🟡</div><div class="v amber" id="statOpen">0</div></div>
         </div>
     </div>
 
-    <div class="section-title">Technical Indicators</div>
-    <div class="grid">
+    <div class="grid2">
         <div class="card">
-            <div class="card-label">RSI (14)</div>
-            <div class="card-value" id="rsiValue">--</div>
+            <h2>🎯 Trade Levels</h2>
+            <div class="levels" id="levelsCard">
+                <div class="level"><div class="l">ENTRY</div><div class="v" id="entry">--</div></div>
+                <div class="level"><div class="l">STOP LOSS</div><div class="v" id="sl">--</div></div>
+                <div class="level"><div class="l">TAKE PROFIT</div><div class="v" id="tp">--</div></div>
+            </div>
         </div>
         <div class="card">
-            <div class="card-label">SMA 5</div>
-            <div class="card-value" id="sma5">--</div>
+            <h2>🧠 Signal Confidence</h2>
+            <div class="conf-row">
+                <div class="bar"><i id="confBar" style="width:0%"></i></div>
+                <div class="conf-val" id="confText">--%</div>
+            </div>
+            <div class="ind-row">RSI (14): <b id="rsiVal">--</b></div>
+            <div class="ind-row">SMA 5: <b id="sma5">--</b> &nbsp;·&nbsp; SMA 10: <b id="sma10">--</b></div>
+            <div class="ind-row">MACD Histogram: <b id="macdHist">warming up…</b></div>
         </div>
-        <div class="card">
-            <div class="card-label">SMA 10</div>
-            <div class="card-value" id="sma10">--</div>
+    </div>
+
+    <div class="card">
+        <h2>🔎 Why This Signal? (Confluence Checklist)</h2>
+        <div id="condList"></div>
+    </div>
+
+    <div class="card">
+        <h2>📝 Trade Log · Auto Tracked to TP / SL</h2>
+        <table>
+            <thead><tr><th>Time</th><th>Signal</th><th>Entry</th><th>Conf.</th><th>Result</th></tr></thead>
+            <tbody id="historyRows"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>🔔 Alerts</h2>
+        <div class="controls">
+            <button id="soundToggle">🔊 Sound: On</button>
+            <button id="notifyToggle">🔕 Push Alerts: Off</button>
         </div>
+        <p style="margin-top:10px;font-size:.75rem;color:#b7a6e8;">Telegram alerts are sent automatically on each BUY/SELL signal. The bot marks a trade WIN when TP is hit and LOSS when SL is hit — check the Win Rate above over time.</p>
     </div>
 
-    <div class="section-title">Signal Confidence: <span id="confidenceValue">55%</span></div>
-    <div class="confidence-bar">
-        <div class="confidence-fill" id="confidenceBar" style="width: 55%;"></div>
-    </div>
+    <div class="foot">Last update: <span id="updatedAt">--</span> · PMFX GOLD BOT · RSI + SMA + MACD · Data via Twelve Data</div>
+</div>
 
-    <div class="section-title">Alerts</div>
-    <div class="toggles">
-        <label class="toggle-item">
-            <div class="toggle active" id="soundToggle" onclick="this.classList.toggle('active')"></div>
-            <span>Sound Alerts</span>
-        </label>
-        <label class="toggle-item">
-            <div class="toggle active" id="pushToggle" onclick="this.classList.toggle('active')"></div>
-            <span>Push Notifications</span>
-        </label>
-    </div>
+<script>
+    // ---------- Sound ----------
+    let soundOn = true;
+    function playBeep(signal) {
+        if (!soundOn) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const notes = signal === 'BUY' ? [523.25, 659.25, 783.99] : [783.99, 659.25, 523.25];
+            notes.forEach((f, i) => {
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.connect(g); g.connect(ctx.destination);
+                o.type = 'sine'; o.frequency.value = f;
+                g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
+                g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + i * 0.18 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.16);
+                o.start(ctx.currentTime + i * 0.18); o.stop(ctx.currentTime + i * 0.18 + 0.18);
+            });
+        } catch (e) {}
+    }
 
-    <div class="section-title">Signal History</div>
-    <table>
-        <thead>
-            <tr>
-                <th>Time</th>
-                <th>Signal</th>
-                <th>Price</th>
-                <th>RSI</th>
-            </tr>
-        </thead>
-        <tbody id="historyTable">
-            <tr><td colspan="4" style="color:#64748b">Waiting for first signal...</td></tr>
-        </tbody>
-    </table>
-
-    <div class="footer">
-        <div>Next update: <span id="countdown">30s</span></div>
-        <div>Last checked: <span id="footerUpdate">--</span></div>
-    </div>
-
-    <script>
-        let history = [];
-        
-        async function fetchData() {
-            try {
-                const res = await fetch('/signal');
-                const data = await res.json();
-                
-                // Update all values
-                document.getElementById('livePrice').textContent = data.live_price;
-                document.getElementById('signal').textContent = data.signal;
-                document.getElementById('entryPrice').textContent = data.entry;
-                document.getElementById('stopLoss').textContent = data.stop_loss;
-                document.getElementById('takeProfit').textContent = data.take_profit;
-                document.getElementById('rsiValue').textContent = data.rsi;
-                document.getElementById('sma5').textContent = data.sma5 || '--';
-                document.getElementById('sma10').textContent = data.sma10 || '--';
-                document.getElementById('confidenceValue').textContent = data.confidence + '%';
-                document.getElementById('confidenceBar').style.width = data.confidence + '%';
-                
-                // Signal color
-                const signalEl = document.getElementById('signal');
-                signalEl.className = 'signal ' + data.signal.toLowerCase();
-                
-                // Market status
-                const statusEl = document.getElementById('marketStatus');
-                if (data.market_open) {
-                    statusEl.textContent = 'Market Open';
-                    statusEl.className = 'market-status status-open';
-                } else {
-                    statusEl.textContent = data.market_status || 'Market Closed';
-                    statusEl.className = 'market-status status-closed';
-                }
-                
-                // Time
-                const time = new Date(data.updated_at).toLocaleTimeString();
-                document.getElementById('lastUpdate').textContent = time;
-                document.getElementById('footerUpdate').textContent = time;
-                
-                // History
-                if (history.length === 0 || history[0].signal !== data.signal) {
-                    history.unshift({ time: time, signal: data.signal, price: data.live_price, rsi: data.rsi });
-                    updateHistoryTable();
-                }
-                
-            } catch (err) {
-                console.error('Error fetching data:', err);
-            }
+    // ---------- Push notifications ----------
+    let notifyOn = false;
+    document.getElementById('notifyToggle').onclick = async () => {
+        if (!('Notification' in window)) { alert('Push alerts are not supported on this browser.'); return; }
+        const p = await Notification.requestPermission();
+        notifyOn = p === 'granted';
+        document.getElementById('notifyToggle').textContent = notifyOn ? '🔔 Push Alerts: On' : '🔕 Push Alerts: Off';
+    };
+    document.getElementById('soundToggle').onclick = () => {
+        soundOn = !soundOn;
+        document.getElementById('soundToggle').textContent = soundOn ? '🔊 Sound: On' : '🔇 Sound: Off';
+    };
+    function pushNotify(d) {
+        if (notifyOn && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('PMFX GOLD BOT — ' + d.signal, {
+                body: 'Entry ' + d.entry + ' · SL ' + d.stop_loss + ' · TP ' + d.take_profit
+            });
         }
-        
-        function updateHistoryTable() {
-            const tbody = document.getElementById('historyTable');
-            tbody.innerHTML = history.slice(0, 10).map(h => `
-                <tr>
-                    <td>${h.time}</td>
-                    <td>${h.signal}</td>
-                    <td>${h.price}</td>
-                    <td>${h.rsi}</td>
-                </tr>
-            `).join('');
-        }
-        
-        // Countdown timer
-        let seconds = 30;
-        setInterval(() => {
-            seconds--;
-            document.getElementById('countdown').textContent = seconds + 's';
-            if (seconds <= 0) {
-                seconds = 30;
-                fetchData();
+    }
+
+    // ---------- Conditions checklist ----------
+    const condDefs = [
+        ['trend_up', 'Trend UP (price above SMA10)'],
+        ['trend_down', 'Trend DOWN (price below SMA10)'],
+        ['rsi_buy_zone', 'RSI in 30–60 BUY zone'],
+        ['rsi_sell_zone', 'RSI in 40–70 SELL zone'],
+        ['above_sma5', 'Price above SMA5'],
+        ['below_sma5', 'Price below SMA5'],
+        ['macd_buy', 'MACD histogram rising (momentum UP)'],
+        ['macd_sell', 'MACD histogram falling (momentum DOWN)']
+    ];
+    function renderConditions(c) {
+        const wrap = document.getElementById('condList');
+        wrap.innerHTML = '';
+        condDefs.forEach(([k, label]) => {
+            const on = !!c[k];
+            const row = document.createElement('div');
+            row.className = 'cond-row ' + (on ? 'on' : 'off');
+            row.innerHTML = '<span>' + (on ? '✅' : '⬜') + '</span><span>' + label + '</span>';
+            wrap.appendChild(row);
+        });
+    }
+
+    // ---------- Stats (win-rate tracker) ----------
+    async function loadStats() {
+        try {
+            const d = await (await fetch('/stats')).json();
+            document.getElementById('statWinRate').textContent = d.win_rate + '%';
+            document.getElementById('statWins').textContent = d.wins;
+            document.getElementById('statLosses').textContent = d.losses;
+            document.getElementById('statOpen').textContent = d.open;
+        } catch (e) {}
+    }
+
+    // ---------- Trade log ----------
+    function resultTag(t) {
+        if (t.status === 'win') return '<span class="tag win">✅ ' + (t.reason || 'TP HIT') + '</span>';
+        if (t.status === 'loss') return '<span class="tag loss">❌ ' + (t.reason || 'SL HIT') + '</span>';
+        return '<span class="tag open">🟡 OPEN</span>';
+    }
+    async function loadHistory() {
+        try {
+            const d = await (await fetch('/history')).json();
+            const rows = d.history || [];
+            const wrap = document.getElementById('historyRows');
+            if (!rows.length) {
+                wrap.innerHTML = '<tr><td colspan="5" class="empty">No trade signals yet — BUY/SELL entries appear here and are auto-tracked to TP/SL.</td></tr>';
+                return;
             }
-        }, 1000);
-        
-        // Initial load
-        fetchData();
-    </script>
+            wrap.innerHTML = rows.map(h =>
+                '<tr><td>' + h.time + '</td><td class="' + h.signal.toLowerCase() + '">' + h.signal +
+                '</td><td>' + h.entry + '</td><td>' + (h.confidence || '--') + '%</td><td>' + resultTag(h) + '</td></tr>'
+            ).join('');
+        } catch (e) {}
+    }
+
+    // ---------- Main signal fetch ----------
+    let prevSignal = 'HOLD', prevPrice = null;
+    async function loadSignal() {
+        try {
+            const d = await (await fetch('/signal')).json();
+            if (d.error) return;
+
+            const priceEl = document.getElementById('price');
+            if (prevPrice !== null) priceEl.style.color = (d.live_price >= prevPrice) ? '#4ade80' : '#fb7185';
+            prevPrice = d.live_price;
+            priceEl.textContent = d.live_price;
+
+            const sig = document.getElementById('signal');
+            sig.textContent = d.signal;
+            sig.className = 'signal-badge ' + d.signal.toLowerCase();
+
+            document.getElementById('entry').textContent = d.entry;
+            document.getElementById('sl').textContent = d.stop_loss;
+            document.getElementById('tp').textContent = d.take_profit;
+            document.getElementById('rsiVal').textContent = d.rsi;
+            document.getElementById('sma5').textContent = d.sma5 || '--';
+            document.getElementById('sma10').textContent = d.sma10 || '--';
+            document.getElementById('macdHist').textContent = d.macd ? d.macd.hist + (d.macd.rising ? ' ↑' : ' ↓') : 'warming up…';
+            document.getElementById('confBar').style.width = d.confidence + '%';
+            document.getElementById('confText').textContent = d.confidence + '%';
+
+            const badge = document.getElementById('marketBadge');
+            badge.innerHTML = '<span class="dot ' + (d.market_open ? 'g' : 'r') + '"></span>' + d.market_status;
+            badge.className = 'badge ' + (d.market_open ? 'open' : 'closed');
+
+            renderConditions(d.conditions || {});
+            document.getElementById('updatedAt').textContent = d.updated_at || new Date().toLocaleTimeString();
+
+            if (d.signal !== prevSignal && (d.signal === 'BUY' || d.signal === 'SELL')) {
+                playBeep(d.signal);
+                pushNotify(d);
+            }
+            prevSignal = d.signal;
+        } catch (e) { console.log('signal:', e); }
+    }
+
+    // ---------- Boot ----------
+    loadSignal(); loadHistory(); loadStats();
+    setInterval(loadSignal, 30000);
+    setInterval(() => { loadHistory(); loadStats(); }, 60000);
+</script>
 </body>
 </html>
-
