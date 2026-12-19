@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAUUSD Live Signal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            min-width: 380px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #ffd700;
+        }
+        .symbol {
+            font-size: 22px;
+            color: #aaa;
+            margin-bottom: 30px;
+        }
+        .price {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .signal {
+            font-size: 32px;
+            font-weight: bold;
+            padding: 15px 40px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+        .BUY { background: #10b981; }
+        .SELL { background: #ef4444; }
+        .HOLD { background: #6b7280; }
+        .levels {
+            display: grid;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        .level {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .label {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        .value {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .update-time {
+            margin-top: 25px;
+            font-size: 12px;
+            color: #666;
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Gold Bot</h1>
+        <div class="symbol">XAU/USD — Spot Gold</div>
+        
+        <div class="price" id="price">--.--</div>
+        <div class="signal HOLD" id="signal">LOADING</div>
+        
+        <div class="levels">
+            <div class="level">
+                <div class="label">ENTRY</div>
+                <div class="value" id="entry">--.--</div>
+            </div>
+            <div class="level">
+                <div class="label">STOP LOSS</div>
+                <div class="value" id="stop_loss">--.--</div>
+            </div>
+            <div class="level">
+                <div class="label">TAKE PROFIT</div>
+                <div class="value" id="take_profit">--.--</div>
+            </div>
+        </div>
+        
+        <div class="update-time pulse" id="update">Updating...</div>
+    </div>
+
+    <script>
+        async function getSignal() {
+            try {
+                const res = await fetch('/signal');
+                const data = await res.json();
+                
+                document.getElementById('price').textContent = data.live_price;
+                
+                const signalEl = document.getElementById('signal');
+                signalEl.textContent = data.signal;
+                signalEl.className = 'signal ' + data.signal;
+                
+                document.getElementById('entry').textContent = data.entry;
+                document.getElementById('stop_loss').textContent = data.stop_loss;
+                document.getElementById('take_profit').textContent = data.take_profit;
+                
+                const now = new Date();
+                document.getElementById('update').textContent = 
+                    'Last updated: ' + now.toLocaleTimeString();
+            } catch (err) {
+                document.getElementById('update').textContent = 
+                    'Error: ' + err.message;
+            }
+        }
+        
+        // Load immediately
+        getSignal();
+        
+        // Refresh every 30 seconds
+        setInterval(getSignal, 30000);
+    </script>
+</body>
+</html>
