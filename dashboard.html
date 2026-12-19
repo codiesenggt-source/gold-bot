@@ -135,6 +135,8 @@
             <div class="ind-row">RSI (14): <b id="rsiVal">--</b></div>
             <div class="ind-row">SMA 5: <b id="sma5">--</b> &nbsp;·&nbsp; SMA 10: <b id="sma10">--</b></div>
             <div class="ind-row">MACD Histogram: <b id="macdHist">warming up…</b></div>
+            <div class="ind-row">📍 Support: <b id="supportLvl">--</b> &nbsp;·&nbsp; Resistance: <b id="resistanceLvl">--</b></div>
+            <div class="ind-row">🌊 Volatility ATR(10): <b id="atrVal">--</b></div>
         </div>
     </div>
 
@@ -212,7 +214,10 @@
         ['above_sma5', 'Price above SMA5'],
         ['below_sma5', 'Price below SMA5'],
         ['macd_buy', 'MACD histogram rising (momentum UP)'],
-        ['macd_sell', 'MACD histogram falling (momentum DOWN)']
+        ['macd_sell', 'MACD histogram falling (momentum DOWN)'],
+        ['enough_vol', 'Volatility high enough to trade (not dead flat)'],
+        ['near_support', 'Price near support (good BUY zone)'],
+        ['near_resistance', 'Price near resistance (good SELL zone)']
     ];
     function renderConditions(c) {
         const wrap = document.getElementById('condList');
@@ -282,6 +287,9 @@
             document.getElementById('sma5').textContent = d.sma5 || '--';
             document.getElementById('sma10').textContent = d.sma10 || '--';
             document.getElementById('macdHist').textContent = d.macd ? d.macd.hist + (d.macd.rising ? ' ↑' : ' ↓') : 'warming up…';
+            document.getElementById('supportLvl').textContent = d.support || '--';
+            document.getElementById('resistanceLvl').textContent = d.resistance || '--';
+            document.getElementById('atrVal').textContent = d.atr ? ('$' + d.atr) : 'warming up…';
             document.getElementById('confBar').style.width = d.confidence + '%';
             document.getElementById('confText').textContent = d.confidence + '%';
 
