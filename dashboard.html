@@ -3,148 +3,233 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XAUUSD Live Signal</title>
+    <title>Gold Bot — XAU/USD</title>
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         body {
-            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             min-height: 100vh;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
+            padding: 20px;
             color: white;
         }
-        .container {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            text-align: center;
-            min-width: 380px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
         h1 {
-            font-size: 28px;
-            margin-bottom: 10px;
-            color: #ffd700;
+            font-size: 2rem;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        .symbol {
-            font-size: 22px;
-            color: #aaa;
+        .subtitle {
+            color: #94a3b8;
             margin-bottom: 30px;
         }
+        .chart-container {
+            width: 100%;
+            max-width: 900px;
+            height: 400px;
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .container {
+            background: #1e293b;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+        }
         .price {
-            font-size: 48px;
-            font-weight: bold;
-            margin-bottom: 20px;
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin: 20px 0;
+            letter-spacing: -1px;
         }
         .signal {
-            font-size: 32px;
-            font-weight: bold;
             padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: 600;
             border-radius: 50px;
             display: inline-block;
             margin-bottom: 30px;
             transition: all 0.3s ease;
         }
-        .BUY { background: #10b981; }
-        .SELL { background: #ef4444; }
-        .HOLD { background: #6b7280; }
+        .buy { background: #22c55e; color: white; }
+        .sell { background: #ef4444; color: white; }
+        .hold { background: #6b7280; color: white; }
         .levels {
-            display: grid;
-            gap: 15px;
-            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
-        .level {
-            background: rgba(255, 255, 255, 0.05);
+        .level-box {
+            background: #334155;
             padding: 15px;
-            border-radius: 10px;
+            border-radius: 8px;
         }
-        .label {
-            font-size: 14px;
-            color: #888;
+        .level-label {
+            font-size: 0.85rem;
+            color: #94a3b8;
             margin-bottom: 5px;
         }
-        .value {
-            font-size: 20px;
+        .level-value {
+            font-size: 1.1rem;
             font-weight: 600;
         }
-        .update-time {
+        .updated {
             margin-top: 25px;
-            font-size: 12px;
-            color: #666;
-        }
-        .pulse {
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.5; }
-            100% { opacity: 1; }
+            font-size: 0.8rem;
+            color: #64748b;
         }
     </style>
 </head>
 <body>
+    <h1>💰 Gold Bot</h1>
+    <p class="subtitle">XAU/USD — Spot Gold • Auto-refresh every 30s</p>
+
+    <!-- 📊 LIVE CHART -->
+    <div class="chart-container">
+        <div id="chart" style="width: 100%; height: 100%;"></div>
+    </div>
+
+    <!-- 📈 SIGNAL & PRICES -->
     <div class="container">
-        <h1>💰 Gold Bot</h1>
-        <div class="symbol">XAU/USD — Spot Gold</div>
-        
         <div class="price" id="price">--.--</div>
-        <div class="signal HOLD" id="signal">LOADING</div>
+        <div class="signal hold" id="signal">HOLD</div>
         
         <div class="levels">
-            <div class="level">
-                <div class="label">ENTRY</div>
-                <div class="value" id="entry">--.--</div>
+            <div class="level-box">
+                <div class="level-label">ENTRY</div>
+                <div class="level-value" id="entry">--.--</div>
             </div>
-            <div class="level">
-                <div class="label">STOP LOSS</div>
-                <div class="value" id="stop_loss">--.--</div>
+            <div class="level-box">
+                <div class="level-label">STOP LOSS</div>
+                <div class="level-value" id="sl">--.--</div>
             </div>
-            <div class="level">
-                <div class="label">TAKE PROFIT</div>
-                <div class="value" id="take_profit">--.--</div>
+            <div class="level-box">
+                <div class="level-label">TAKE PROFIT</div>
+                <div class="level-value" id="tp">--.--</div>
             </div>
         </div>
         
-        <div class="update-time pulse" id="update">Updating...</div>
+        <div class="updated">Last updated: <span id="time">--:--:--</span></div>
     </div>
 
     <script>
-        async function getSignal() {
+        // Initialize Chart
+        const chart = LightweightCharts.createChart(document.getElementById('chart'), {
+            layout: {
+                background: { type: 'solid', color: '#1e293b' },
+                textColor: '#d1d5db',
+            },
+            grid: {
+                vertLines: { color: '#334155' },
+                horzLines: { color: '#334155' },
+            },
+            crosshair: {
+                mode: LightweightCharts.CrosshairMode.Normal,
+            },
+            rightPriceScale: {
+                borderColor: '#475569',
+            },
+            timeScale: {
+                borderColor: '#475569',
+                timeVisible: true,
+            },
+        });
+
+        const candleSeries = chart.addCandlestickSeries({
+            upColor: '#22c55e',
+            downColor: '#ef4444',
+            borderUpColor: '#22c55e',
+            borderDownColor: '#ef4444',
+            wickUpColor: '#22c55e',
+            wickDownColor: '#ef4444',
+        });
+
+        // Store price history for simulated candles
+        let priceData = [];
+        let lastCandleTime = null;
+
+        function generateCandle(price) {
+            const now = Math.floor(Date.now() / 60000); // 1-minute timeframe
+            
+            if (!lastCandleTime || now - lastCandleTime >= 1) {
+                // New candle every minute
+                const open = priceData.length > 0 ? priceData[priceData.length - 1].close : price;
+                const volatility = 0.0008; // ~0.08% typical movement
+                const high = price * (1 + Math.random() * volatility);
+                const low = price * (1 - Math.random() * volatility);
+                
+                priceData.push({
+                    time: now,
+                    open: open,
+                    high: high,
+                    low: low,
+                    close: price
+                });
+                
+                // Keep last 60 candles only
+                if (priceData.length > 60) priceData.shift();
+                lastCandleTime = now;
+            } else {
+                // Update current candle's close price
+                if (priceData.length > 0) {
+                    priceData[priceData.length - 1].close = price;
+                    if (price > priceData[priceData.length - 1].high) 
+                        priceData[priceData.length - 1].high = price;
+                    if (price < priceData[priceData.length - 1].low) 
+                        priceData[priceData.length - 1].low = price;
+                }
+            }
+            
+            candleSeries.setData(priceData);
+            chart.timeScale().fitContent();
+        }
+
+        // Fetch data from your API
+        async function updateData() {
             try {
                 const res = await fetch('/signal');
                 const data = await res.json();
                 
+                if (data.error) {
+                    console.error(data.error);
+                    return;
+                }
+
+                // Update Price & Signal
                 document.getElementById('price').textContent = data.live_price;
-                
-                const signalEl = document.getElementById('signal');
-                signalEl.textContent = data.signal;
-                signalEl.className = 'signal ' + data.signal;
-                
+                document.getElementById('signal').textContent = data.signal;
+                document.getElementById('signal').className = 'signal ' + data.signal.toLowerCase();
                 document.getElementById('entry').textContent = data.entry;
-                document.getElementById('stop_loss').textContent = data.stop_loss;
-                document.getElementById('take_profit').textContent = data.take_profit;
+                document.getElementById('sl').textContent = data.stop_loss;
+                document.getElementById('tp').textContent = data.take_profit;
+                document.getElementById('time').textContent = new Date().toLocaleTimeString();
+
+                // Update Chart with latest price
+                generateCandle(parseFloat(data.live_price));
                 
-                const now = new Date();
-                document.getElementById('update').textContent = 
-                    'Last updated: ' + now.toLocaleTimeString();
             } catch (err) {
-                document.getElementById('update').textContent = 
-                    'Error: ' + err.message;
+                console.log('Waiting for server...');
             }
         }
-        
-        // Load immediately
-        getSignal();
-        
+
         // Refresh every 30 seconds
-        setInterval(getSignal, 30000);
+        updateData();
+        setInterval(updateData, 30000);
     </script>
 </body>
 </html>
