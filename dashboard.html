@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,7 +27,7 @@
             border: 1px solid rgba(255, 255, 255, 0.15);
             padding: 40px 30px;
             width: 100%;
-            max-width: 420px;
+            max-width: 460px;
             text-align: center;
             box-shadow: 0 0 35px rgba(90, 24, 154, 0.5);
         }
@@ -40,49 +39,76 @@
         .subtitle {
             font-size: 0.85rem;
             color: #c9b1ff;
-            margin-bottom: 35px;
+            margin-bottom: 25px;
         }
         .price {
             font-size: 3.5rem;
             font-weight: 700;
             color: #ffffff;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
         .signal {
-            padding: 16px 50px;
-            font-size: 1.4rem;
+            padding: 14px 40px;
+            font-size: 1.3rem;
             font-weight: 600;
             border-radius: 8px;
             display: inline-block;
-            margin-bottom: 35px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
         }
-        .buy { background: #089981; color: white; }
-        .sell { background: #f23645; color: white; }
+        .buy { background: linear-gradient(90deg, #089981, #00b09b); color: white; }
+        .sell { background: linear-gradient(90deg, #f23645, #ff4d6d); color: white; }
         .hold { background: #363a45; color: white; }
         .levels {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin-bottom: 25px;
+            gap: 10px;
+            margin-bottom: 20px;
         }
         .level-box {
             background: rgba(255, 255, 255, 0.08);
-            padding: 15px 10px;
+            padding: 12px 8px;
             border-radius: 6px;
         }
         .level-label {
             font-size: 0.75rem;
             color: #c9b1ff;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
         .level-value {
-            font-size: 1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+        .indicators {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .ind-box {
+            background: rgba(201, 177, 255, 0.1);
+            padding: 10px 8px;
+            border-radius: 6px;
+        }
+        .ind-label {
+            font-size: 0.7rem;
+            color: #c9b1ff;
+            margin-bottom: 4px;
+        }
+        .ind-value {
+            font-size: 0.9rem;
             font-weight: 600;
             color: #ffffff;
         }
         .time {
             font-size: 0.75rem;
             color: #c9b1ff;
+        }
+        .refresh-note {
+            font-size: 0.7rem;
+            color: #9d8ed0;
+            margin-top: 10px;
         }
     </style>
 </head>
@@ -108,8 +134,24 @@
                 <div class="level-value" id="tp">--.--</div>
             </div>
         </div>
+
+        <div class="indicators">
+            <div class="ind-box">
+                <div class="ind-label">RSI</div>
+                <div class="ind-value" id="rsi">--</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-label">SMA (5)</div>
+                <div class="ind-value" id="sma5">--</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-label">SMA (10)</div>
+                <div class="ind-value" id="sma10">--</div>
+            </div>
+        </div>
         
         <div class="time">Last updated: <span id="time">--:--:--</span></div>
+        <div class="refresh-note">Auto-refreshes every 30 seconds</div>
     </div>
 
     <script>
@@ -117,7 +159,6 @@
             try {
                 const res = await fetch('/signal');
                 const data = await res.json();
-                
                 if (data.error) return;
 
                 document.getElementById('price').textContent = data.live_price;
@@ -126,15 +167,17 @@
                 document.getElementById('entry').textContent = data.entry;
                 document.getElementById('sl').textContent = data.stop_loss;
                 document.getElementById('tp').textContent = data.take_profit;
+                document.getElementById('rsi').textContent = data.rsi;
+                document.getElementById('sma5').textContent = data.sma5 || '--';
+                document.getElementById('sma10').textContent = data.sma10 || '--';
                 document.getElementById('time').textContent = new Date().toLocaleTimeString();
-                
             } catch (err) {
-                console.log('Waiting for server...');
+                console.log('Fetch error:', err);
             }
         }
 
         updateData();
-        setInterval(updateData, 30000);
+        setInterval(updateData, 30000); // Refresh every 30 seconds
     </script>
 </body>
 </html>
