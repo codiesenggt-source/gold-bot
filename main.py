@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 import requests
+import os
 from collections import deque
 
 app = FastAPI()
 
-API_KEY = "891e24540e9f435fbda59d39d53036f8"
+API_KEY = os.getenv("API_KEY")
 
 # Store last 10 prices to calculate trend
 price_history = deque(maxlen=10)
