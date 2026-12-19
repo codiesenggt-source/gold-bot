@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 import requests
@@ -17,11 +18,10 @@ def get_signal_logic(current_price):
         price_history.append(current_price)
         return "HOLD"
     
-    # Calculate price change
     price_history.append(current_price)
     avg_price = sum(price_history) / len(price_history)
     
-    # Strategy logic
+    # Strategy logic — 0.25%
     if current_price > avg_price * 1.0025:
         return "BUY"
     elif current_price < avg_price * 0.9975:
@@ -42,7 +42,6 @@ def get_signal():
         
         signal = get_signal_logic(current_price)
         
-        # Dynamic levels based on volatility
         if signal == "BUY":
             entry = round(current_price, 2)
             stop_loss = round(entry - 3.1, 2)
@@ -51,7 +50,7 @@ def get_signal():
             entry = round(current_price, 2)
             stop_loss = round(entry + 3.1, 2)
             take_profit = round(entry - 5.3, 2)
-        else:  # HOLD
+        else:
             entry = round(current_price, 2)
             stop_loss = round(entry - 3.1, 2)
             take_profit = round(entry + 5.3, 2)
@@ -64,5 +63,15 @@ def get_signal():
             "stop_loss": stop_loss,
             "take_profit": take_profit
         }
+    except Exception as e:
+        return {"error": str(e)}
+
+# 🆕 NEW ENDPOINT FOR REAL HISTORICAL 1MIN CANDLES!
+@app.get("/candles")
+def get_candles():
+    try:
+        url = f"https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1min&outputsize=80&apikey={API_KEY}"
+        response = requests.get(url).json()
+        return response
     except Exception as e:
         return {"error": str(e)}

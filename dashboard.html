@@ -13,95 +13,90 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         body {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            background: #0b1118;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            padding: 20px;
+            padding: 12px;
             color: white;
         }
         h1 {
-            font-size: 2rem;
-            margin-bottom: 5px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
+            font-size: 1.5rem;
+            margin-bottom: 4px;
         }
         .subtitle {
-            color: #94a3b8;
-            margin-bottom: 30px;
+            color: #8892a0;
+            margin-bottom: 12px;
         }
+        /* REAL TRADING PLATFORM WIDE CHART */
         .chart-container {
             width: 100%;
-            max-width: 900px;
-            height: 400px;
-            background: #1e293b;
-            border-radius: 12px;
-            padding: 15px;
-            margin-bottom: 25px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            height: 520px;
+            background: #101823;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 12px;
+        }
+        #chart {
+            width: 100%;
+            height: 100%;
         }
         .container {
-            background: #1e293b;
-            padding: 40px;
-            border-radius: 16px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            background: #141d2b;
+            padding: 20px;
+            border-radius: 10px;
             text-align: center;
             width: 100%;
-            max-width: 450px;
         }
         .price {
-            font-size: 3.5rem;
+            font-size: 2.6rem;
             font-weight: 700;
-            margin: 20px 0;
-            letter-spacing: -1px;
+            margin: 12px 0;
         }
         .signal {
-            padding: 15px 40px;
-            font-size: 1.3rem;
+            padding: 10px 32px;
+            font-size: 1.1rem;
             font-weight: 600;
             border-radius: 50px;
             display: inline-block;
-            margin-bottom: 30px;
-            transition: all 0.3s ease;
+            margin-bottom: 16px;
         }
         .buy { background: #22c55e; color: white; }
         .sell { background: #ef4444; color: white; }
-        .hold { background: #6b7280; color: white; }
+        .hold { background: #555b68; color: white; }
         .levels {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
         }
         .level-box {
-            background: #334155;
-            padding: 15px;
-            border-radius: 8px;
+            background: #1f2b3d;
+            padding: 10px;
+            border-radius: 6px;
         }
         .level-label {
-            font-size: 0.85rem;
-            color: #94a3b8;
-            margin-bottom: 5px;
+            font-size: 0.7rem;
+            color: #8892a0;
+            margin-bottom: 3px;
         }
         .level-value {
-            font-size: 1.1rem;
+            font-size: 0.95rem;
             font-weight: 600;
         }
         .updated {
-            margin-top: 25px;
-            font-size: 0.8rem;
+            margin-top: 12px;
+            font-size: 0.7rem;
             color: #64748b;
         }
     </style>
 </head>
 <body>
     <h1>💰 Gold Bot</h1>
-    <p class="subtitle">XAU/USD — Spot Gold • Auto-refresh every 30s</p>
+    <p class="subtitle">XAU/USD — Spot Gold • Real 1min Historical Candles</p>
 
-    <!-- 📊 LIVE CHART -->
+    <!-- 📊 REAL HISTORICAL CANDLE CHART -->
     <div class="chart-container">
-        <div id="chart" style="width: 100%; height: 100%;"></div>
+        <div id="chart"></div>
     </div>
 
     <!-- 📈 SIGNAL & PRICES -->
@@ -128,78 +123,61 @@
     </div>
 
     <script>
-        // Initialize Chart
         const chart = LightweightCharts.createChart(document.getElementById('chart'), {
             layout: {
-                background: { type: 'solid', color: '#1e293b' },
-                textColor: '#d1d5db',
+                background: { type: 'solid', color: '#101823' },
+                textColor: '#c8cfda',
             },
             grid: {
-                vertLines: { color: '#334155' },
-                horzLines: { color: '#334155' },
+                vertLines: { color: '#182230' },
+                horzLines: { color: '#182230' },
             },
             crosshair: {
                 mode: LightweightCharts.CrosshairMode.Normal,
             },
             rightPriceScale: {
-                borderColor: '#475569',
+                borderColor: '#253142',
             },
             timeScale: {
-                borderColor: '#475569',
+                borderColor: '#253142',
                 timeVisible: true,
             },
         });
 
         const candleSeries = chart.addCandlestickSeries({
-            upColor: '#22c55e',
-            downColor: '#ef4444',
-            borderUpColor: '#22c55e',
-            borderDownColor: '#ef4444',
-            wickUpColor: '#22c55e',
-            wickDownColor: '#ef4444',
+            upColor: '#26a69a',
+            downColor: '#ef5350',
+            borderUpColor: '#26a69a',
+            borderDownColor: '#ef5350',
+            wickUpColor: '#26a69a',
+            wickDownColor: '#ef5350',
         });
 
-        // Store price history for simulated candles
-        let priceData = [];
-        let lastCandleTime = null;
-
-        function generateCandle(price) {
-            const now = Math.floor(Date.now() / 60000); // 1-minute timeframe
-            
-            if (!lastCandleTime || now - lastCandleTime >= 1) {
-                // New candle every minute
-                const open = priceData.length > 0 ? priceData[priceData.length - 1].close : price;
-                const volatility = 0.0008; // ~0.08% typical movement
-                const high = price * (1 + Math.random() * volatility);
-                const low = price * (1 - Math.random() * volatility);
-                
-                priceData.push({
-                    time: now,
-                    open: open,
-                    high: high,
-                    low: low,
-                    close: price
-                });
-                
-                // Keep last 60 candles only
-                if (priceData.length > 60) priceData.shift();
-                lastCandleTime = now;
-            } else {
-                // Update current candle's close price
-                if (priceData.length > 0) {
-                    priceData[priceData.length - 1].close = price;
-                    if (price > priceData[priceData.length - 1].high) 
-                        priceData[priceData.length - 1].high = price;
-                    if (price < priceData[priceData.length - 1].low) 
-                        priceData[priceData.length - 1].low = price;
+        // Load REAL historical candles from our new /candles endpoint
+        async function loadRealCandles() {
+            try {
+                const res = await fetch('/candles');
+                const data = await res.json();
+                if(data.status === "ok") {
+                    const realCandles = data.values.map(candle => {
+                        const date = new Date(candle.datetime);
+                        const timestamp = Math.floor(date.getTime() / 1000);
+                        return {
+                            time: timestamp,
+                            open: parseFloat(candle.open),
+                            high: parseFloat(candle.high),
+                            low: parseFloat(candle.low),
+                            close: parseFloat(candle.close)
+                        };
+                    }).reverse();
+                    candleSeries.setData(realCandles);
+                    chart.timeScale().fitContent();
                 }
+            } catch(err) {
+                console.log("Could not load real candles yet");
             }
-            
-            candleSeries.setData(priceData);
-            chart.timeScale().fitContent();
         }
 
-        // Fetch data from your API
         async function updateData() {
             try {
                 const res = await fetch('/signal');
@@ -210,7 +188,6 @@
                     return;
                 }
 
-                // Update Price & Signal
                 document.getElementById('price').textContent = data.live_price;
                 document.getElementById('signal').textContent = data.signal;
                 document.getElementById('signal').className = 'signal ' + data.signal.toLowerCase();
@@ -218,18 +195,16 @@
                 document.getElementById('sl').textContent = data.stop_loss;
                 document.getElementById('tp').textContent = data.take_profit;
                 document.getElementById('time').textContent = new Date().toLocaleTimeString();
-
-                // Update Chart with latest price
-                generateCandle(parseFloat(data.live_price));
                 
             } catch (err) {
                 console.log('Waiting for server...');
             }
         }
 
-        // Refresh every 30 seconds
+        loadRealCandles();
         updateData();
         setInterval(updateData, 30000);
+        setInterval(loadRealCandles, 60000);
     </script>
 </body>
 </html>
