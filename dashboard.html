@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,7 +17,7 @@
             padding: 20px;
         }
         .container { max-width: 500px; margin: 0 auto; }
-        .header { text-align: center; margin-bottom: 30px; }
+        .header { text-align: center; margin-bottom: 20px; }
         .header h1 { font-size: 26px; color: #FFD700; }
         .price-card {
             background: rgba(0,0,0,0.35);
@@ -35,9 +34,16 @@
             border-radius: 50px;
             font-size: 22px;
             font-weight: bold;
+            transition: all 0.3s ease;
         }
-        .buy { background: #00C853; }
-        .sell { background: #FF3D00; }
+        .signal-badge.new { animation: pulse 1s ease-in-out 3; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+        .buy { background: #00C853; box-shadow: 0 0 20px rgba(0,200,83,0.4); }
+        .sell { background: #FF3D00; box-shadow: 0 0 20px rgba(255,61,0,0.4); }
         .hold { background: #424242; }
         .grid {
             display: grid;
@@ -53,10 +59,11 @@
         }
         .box-label { font-size: 12px; color: #CCC; margin-bottom: 5px; }
         .box-value { font-size: 18px; font-weight: 600; }
-        .confidence-card {
+        .confidence-card, .history-card, .settings-card {
             background: rgba(0,0,0,0.35);
             border-radius: 12px;
             padding: 20px;
+            margin-bottom: 20px;
         }
         .confidence-bar {
             height: 10px;
@@ -72,7 +79,51 @@
             border-radius: 5px;
             transition: width 0.5s;
         }
-        .status { text-align: center; font-size: 13px; color: #AAA; margin-top: 20px; }
+        .timer {
+            text-align: center;
+            font-size: 14px;
+            color: #CCC;
+            margin-bottom: 15px;
+        }
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+        }
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #444;
+            border-radius: 30px;
+            transition: 0.3s;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        .toggle input:checked + .toggle-slider { background-color: #00C853; }
+        .toggle input:checked + .toggle-slider:before { transform: translateX(24px); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 8px 5px; text-align: left; font-size: 13px; border-bottom: 1px solid #444; }
+        th { color: #FFD700; }
+        .buy-cell { color: #00FF88; }
+        .sell-cell { color: #FF6B4A; }
+        .status { text-align: center; font-size: 13px; color: #AAA; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -81,6 +132,8 @@
             <h1>💰 PMFX GOLD BOT</h1>
             <p>XAU/USD — Spot Gold</p>
         </div>
+
+        <div class="timer" id="countdown">Next update in: 30s</div>
 
         <div class="price-card">
             <div class="price" id="price">--</div>
@@ -125,10 +178,128 @@
             <p style="text-align:center; margin-top:8px; font-size:14px;" id="confidence-text">--%</p>
         </div>
 
+        <div class="settings-card">
+            <h4>🔔 ALERT SETTINGS</h4>
+            <div class="toggle-row">
+                <span>Sound Alerts</span>
+                <label class="toggle">
+                    <input type="checkbox" id="soundToggle">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <span>Push Notifications</span>
+                <label class="toggle">
+                    <input type="checkbox" id="pushToggle">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="history-card">
+            <h4>📋 SIGNAL HISTORY</h4>
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Signal</th>
+                        <th>Price</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    <tr><td colspan="3" style="text-align:center; color:#888;">Waiting for first signal...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
         <div class="status" id="last-update">Last updated: --</div>
     </div>
 
     <script>
+        // State
+        let lastSignal = 'HOLD';
+        let countdown = 30;
+        let history = JSON.parse(localStorage.getItem('signalHistory') || '[]');
+        let soundEnabled = localStorage.getItem('soundEnabled') === 'true';
+        let pushEnabled = localStorage.getItem('pushEnabled') === 'true';
+
+        // Elements
+        const soundToggle = document.getElementById('soundToggle');
+        const pushToggle = document.getElementById('pushToggle');
+        const historyBody = document.getElementById('historyBody');
+
+        // Init toggles
+        soundToggle.checked = soundEnabled;
+        pushToggle.checked = pushEnabled;
+
+        soundToggle.addEventListener('change', () => {
+            soundEnabled = soundToggle.checked;
+            localStorage.setItem('soundEnabled', soundEnabled);
+        });
+        pushToggle.addEventListener('change', async () => {
+            pushEnabled = pushToggle.checked;
+            localStorage.setItem('pushEnabled', pushEnabled);
+            if (pushEnabled && 'Notification' in window && Notification.permission !== 'granted') {
+                await Notification.requestPermission();
+            }
+        });
+
+        // Play alert sound
+        function playAlert(signal) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain); gain.connect(ctx.destination);
+                if (signal === 'BUY') {
+                    osc.frequency.setValueAtTime(523, ctx.currentTime);
+                    osc.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+                } else {
+                    osc.frequency.setValueAtTime(440, ctx.currentTime);
+                    osc.frequency.setValueAtTime(330, ctx.currentTime + 0.1);
+                }
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.3);
+            } catch (e) {}
+        }
+
+        // Send browser push notification
+        function sendPush(title, body) {
+            if (!pushEnabled) return;
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body, icon: 'https://i.imgur.com/9ZbKxL9.png' });
+            }
+        }
+
+        // Update history display
+        function updateHistoryUI() {
+            if (history.length === 0) {
+                historyBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#888;">Waiting for first signal...</td></tr>';
+                return;
+            }
+            historyBody.innerHTML = history.slice(-10).reverse().map(item => `
+                <tr>
+                    <td>${item.time}</td>
+                    <td class="${item.signal.toLowerCase()}-cell">${item.signal}</td>
+                    <td>${item.price}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Add signal to history
+        function addToHistory(signal, price) {
+            const time = new Date().toLocaleTimeString();
+            history.push({ time, signal, price });
+            if (history.length > 50) history.shift();
+            localStorage.setItem('signalHistory', JSON.stringify(history));
+            updateHistoryUI();
+        }
+
+        // Fetch & update
         async function fetchSignal() {
             try {
                 const res = await fetch('/signal');
@@ -147,10 +318,23 @@
                 const signalEl = document.getElementById('signal');
                 signalEl.textContent = data.signal;
                 signalEl.className = 'signal-badge';
+
+                // New signal detected — trigger alerts
+                if (data.signal !== 'HOLD' && data.signal !== lastSignal) {
+                    signalEl.classList.add('new');
+                    setTimeout(() => signalEl.classList.remove('new'), 3000);
+                    playAlert(data.signal);
+                    sendPush(`📢 ${data.signal} SIGNAL`, `XAU/USD @ ${data.live_price}`);
+                    addToHistory(data.signal, data.live_price);
+                }
+
                 if (data.signal === 'BUY') signalEl.classList.add('buy');
                 else if (data.signal === 'SELL') signalEl.classList.add('sell');
                 else signalEl.classList.add('hold');
 
+                lastSignal = data.signal;
+
+                // Confidence
                 let confidence = 50;
                 if (data.rsi) {
                     if (data.signal === 'BUY' && data.rsi < 50) confidence = Math.min(95, 50 + (50 - data.rsi));
@@ -167,8 +351,18 @@
             }
         }
 
+        // Countdown timer
+        function updateCountdown() {
+            countdown--;
+            if (countdown <= 0) countdown = 30;
+            document.getElementById('countdown').textContent = `Next update in: ${countdown}s`;
+        }
+
+        // Init
+        updateHistoryUI();
         fetchSignal();
-        setInterval(fetchSignal, 30000); // Refresh every 30 seconds
+        setInterval(fetchSignal, 30000);
+        setInterval(updateCountdown, 1000);
     </script>
 </body>
 </html>
