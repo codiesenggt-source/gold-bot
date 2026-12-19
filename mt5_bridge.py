@@ -1,9 +1,22 @@
+
 # ==========================================
-# PMFX GOLD BOT — MT5 Bridge + API + Telegram
-# ✅ Exact BID matches MT5 chart
-# ✅ Serves data to dashboard
-# ✅ Telegram alerts still working
+# PMFX GOLD BOT — Secure Version
+# Secrets from .env — NOT pushed to GitHub!
 # ==========================================
+import os, sys
+
+# Try ALL possible MT5 locations automatically
+possible_paths = [
+    r"C:\Program Files\MetaTrader 5",
+    r"C:\Program Files\MetaTrader 5\Lib",
+    r"C:\Program Files\MetaTrader 5\Python",
+    r"C:\Program Files (x86)\MetaTrader 5",
+    os.path.dirname(__file__),  # ← Look in YOUR OWN folder too
+]
+
+for p in possible_paths:
+    if os.path.exists(p):
+        sys.path.insert(0, p)
 
 import MetaTrader5 as mt5
 import requests
@@ -11,31 +24,34 @@ import time
 from datetime import datetime, timezone, timedelta
 from flask import Flask, jsonify
 from threading import Thread
+from dotenv import load_dotenv
+import os
 
-# ---------------- CONFIG — FILL THESE! ----------------
-MT5_LOGIN = 235430437
-MT5_PASSWORD = "Adriana060407@"
-MT5_SERVER = "HFMarketsGlobal-Demo4"
-SYMBOL = "XAUUSD"
-TELEGRAM_TOKEN = "9245095973:AAHY4YmcHjMgh1R_uDbLczRHQnPYSw2Uscs"
-TELEGRAM_CHAT_ID = "8374226849"
-CHECK_INTERVAL = 3          # Price update speed
-API_HOST = "127.0.0.1"
-API_PORT = 5000
-# -------------------------------------------------------
+# ✅ Load secrets from local .env file
+load_dotenv()
 
-app = Flask(__name__)
+# ---------------- CONFIG ----------------
+MT5_LOGIN = int(os.getenv("MT5_LOGIN"))
+MT5_PASSWORD = os.getenv("MT5_PASSWORD")
+MT5_SERVER = os.getenv("MT5_SERVER")
+SYMBOL = os.getenv("SYMBOL", "XAUUSD")
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+CHECK_INTERVAL = int(os.getenv("CHECK_INTERVAL", 3))
+API_HOST = os.getenv("API_HOST", "127.0.0.1")
+API_PORT = int(os.getenv("API_PORT", 5000))
 
-# ---------- LATEST DATA — Dashboard reads from HERE ----------
+# ---------- LATEST DATA ----------
 latest_data = {
-    "price": 0.0,      # ✅ BID — matches MT5 chart exactly
+    "price": 0.0,
     "bid": 0.0,
     "ask": 0.0,
     "spread": 0.0,
     "time": ""
 }
 
-# ---------- FLASK API Endpoints ----------
+app = Flask(__name__)
+
 @app.route("/api/latest")
 def get_latest():
     return jsonify(latest_data)
@@ -53,21 +69,19 @@ def init_mt5():
     print("✅ Connected to HFM MT5 successfully!")
     
     if not mt5.symbol_select(SYMBOL, True):
-        print(f"⚠️ Symbol {SYMBOL} not found — check exact name in Market Watch!")
+        print(f"⚠️ Symbol {SYMBOL} not found in Market Watch!")
         mt5.shutdown()
         return False
     return True
 
-# ---------- GET EXACT PRICES FROM MT5 ----------
+# ---------- UPDATE PRICES ----------
 def update_prices():
-    """Get live tick and update latest_data — EXACT match to MT5"""
     tick = mt5.symbol_info_tick(SYMBOL)
     if tick:
         bid = round(tick.bid, 2)
         ask = round(tick.ask, 2)
         
-        # ✅ This is what your dashboard reads
-        latest_data["price"] = bid        # BID = MT5 chart price
+        latest_data["price"] = bid
         latest_data["bid"] = bid
         latest_data["ask"] = ask
         latest_data["spread"] = round((tick.ask - tick.bid) * 100, 2)
@@ -77,10 +91,10 @@ def update_prices():
         return True
     return False
 
-# ---------- TELEGRAM ALERTS ----------
+# ---------- TELEGRAM ALERT ----------
 def send_telegram(msg):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        print("📡 Telegram not configured — message skipped")
+        print("📡 Telegram not configured — skipped")
         return
     try:
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
@@ -88,7 +102,7 @@ def send_telegram(msg):
     except Exception as e:
         print(f"Telegram error: {e}")
 
-# ---------- START FLASK IN BACKGROUND ----------
+# ---------- START API SERVER ----------
 def start_api():
     app.run(host=API_HOST, port=API_PORT, debug=False, use_reloader=False)
 
@@ -99,21 +113,20 @@ def run_bridge():
     if not init_mt5():
         return
     
-    # Start API server in background
     Thread(target=start_api, daemon=True).start()
-    print(f"🌐 Dashboard API: http://{API_HOST}:{API_PORT}/api/latest")
+    print(f"🌐 API: http://{API_HOST}:{API_PORT}/api/latest")
     
-    send_telegram(f"✅ *PMFX MT5 Bridge Online*\nMonitoring {SYMBOL}\nAPI: http://{API_HOST}:{API_PORT}/api/latest")
+    send_telegram(f"✅ *PMFX MT5 Bridge Online*\nMonitoring {SYMBOL}")
     
     try:
         while True:
             update_prices()
             time.sleep(CHECK_INTERVAL)
     except KeyboardInterrupt:
-        print("\n⏹️ Stopping bridge...")
+        print("\n⏹️ Stopping...")
     finally:
         mt5.shutdown()
-        print("✅ MT5 disconnected")
+        print("✅ Disconnected")
 
 if __name__ == "__main__":
     run_bridge()
