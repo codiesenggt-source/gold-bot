@@ -9,196 +9,302 @@
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#D4AF37">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        :root {
+            --bg-primary: #0F1419;
+            --bg-secondary: #1A1F2E;
+            --bg-card: #202634;
+            --bg-tertiary: #2A3042;
+            --accent-gold: #D4AF37;
+            --accent-gold-light: #F0C808;
+            --accent-green: #00C853;
+            --accent-red: #FF3D00;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B0B8C4;
+            --text-muted: #6E7686;
+            --border: #2C3244;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
         body {
-            background: linear-gradient(135deg, #2D0C5E 0%, #5A189A 50%, #C41E79 100%);
+            background: var(--bg-primary);
             min-height: 100vh;
-            color: white;
-            padding: 20px;
+            color: var(--text-primary);
+            line-height: 1.5;
         }
-        .container { max-width: 500px; margin: 0 auto; }
-        .header { text-align: center; margin-bottom: 20px; }
-        .header h1 { font-size: 26px; color: #FFD700; }
-        .price-card {
-            background: rgba(0,0,0,0.35);
-            border-radius: 20px;
-            padding: 30px;
-            text-align: center;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-        }
-        .price { font-size: 52px; font-weight: bold; color: #00FF88; margin-bottom: 15px; }
-        .signal-badge {
-            display: inline-block;
-            padding: 12px 30px;
-            border-radius: 50px;
-            font-size: 22px;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
-        .signal-badge.new { animation: pulse 1s ease-in-out 3; }
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.08); }
-            100% { transform: scale(1); }
-        }
-        .buy { background: #00C853; box-shadow: 0 0 20px rgba(0,200,83,0.4); }
-        .sell { background: #FF3D00; box-shadow: 0 0 20px rgba(255,61,0,0.4); }
-        .hold { background: #424242; }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        .box {
-            background: rgba(0,0,0,0.35);
-            border-radius: 12px;
-            padding: 15px 10px;
-            text-align: center;
-        }
-        .box-label { font-size: 12px; color: #CCC; margin-bottom: 5px; }
-        .box-value { font-size: 18px; font-weight: 600; }
-        .confidence-card, .history-card, .settings-card {
-            background: rgba(0,0,0,0.35);
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-        .confidence-bar {
-            height: 10px;
-            background: #333;
-            border-radius: 5px;
-            overflow: hidden;
-            margin-top: 10px;
-        }
-        .confidence-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #FF3D00, #FFD700, #00C853);
-            width: 55%;
-            border-radius: 5px;
-            transition: width 0.5s;
-        }
-        .timer {
-            text-align: center;
-            font-size: 14px;
-            color: #CCC;
-            margin-bottom: 15px;
-        }
-        .toggle-row {
+
+        /* ─── TOP NAVBAR ─── */
+        .navbar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 8px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
-        .toggle {
-            position: relative;
-            width: 50px;
-            height: 26px;
+        .nav-brand { display: flex; align-items: center; gap: 10px; }
+        .nav-brand-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-gold-light));
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: #000; font-size: 18px;
         }
-        .toggle input { opacity: 0; width: 0; height: 0; }
+        .nav-brand-text h1 { font-size: 18px; font-weight: 700; color: var(--accent-gold); }
+        .nav-brand-text p { font-size: 11px; color: var(--text-muted); }
+        .nav-status { display: flex; align-items: center; gap: 16px; }
+        .status-indicator { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); animation: pulse-dot 2s infinite; }
+        @keyframes pulse-dot { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+        .market-status {
+            background: rgba(0,200,83,0.1); color: var(--accent-green);
+            padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 600;
+        }
+
+        /* ─── MAIN CONTAINER ─── */
+        .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+
+        /* ─── PRICE HEADER CARD ─── */
+        .price-main-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+        }
+        .price-header-row {
+            display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;
+        }
+        .price-left { display: flex; flex-direction: column; }
+        .instrument-label { font-size: 14px; color: var(--text-muted); margin-bottom: 6px; }
+        .price-value { font-size: 56px; font-weight: 800; letter-spacing: -1px; color: var(--text-primary); }
+        .price-meta { display: flex; gap: 16px; margin-top: 8px; }
+        .price-meta span { font-size: 13px; color: var(--text-secondary); }
+        .signal-badge-lg {
+            padding: 14px 36px; border-radius: 12px; font-size: 22px; font-weight: 700; letter-spacing: 1px;
+            transition: all 0.3s ease; min-width: 140px; text-align: center;
+        }
+        .signal-badge-lg.new { animation: signal-pulse 1s ease-in-out 3; }
+        @keyframes signal-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+        .buy { background: linear-gradient(135deg, #00A84D, #00C853); color: white; box-shadow: 0 4px 20px rgba(0,200,83,0.25); }
+        .sell { background: linear-gradient(135deg, #D62D00, #FF3D00); color: white; box-shadow: 0 4px 20px rgba(255,61,0,0.25); }
+        .hold { background: var(--bg-tertiary); color: var(--text-secondary); }
+
+        /* ─── TRADE LEVELS GRID ─── */
+        .grid-section { margin-bottom: 24px; }
+        .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 12px; font-weight: 600; }
+        .levels-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+        }
+        .level-card {
+            background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px;
+            padding: 18px 20px;
+        }
+        .level-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+        .level-value { font-size: 22px; font-weight: 700; color: var(--text-primary); }
+
+        /* ─── INDICATORS GRID ─── */
+        .indicators-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;
+        }
+        .indicator-card {
+            background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px;
+            padding: 18px 20px;
+        }
+        .ind-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+        .ind-value { font-size: 20px; font-weight: 700; }
+
+        /* ─── CONFIDENCE + ALERTS ROW ─── */
+        .two-column-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;
+        }
+        .panel-card {
+            background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px;
+            padding: 20px;
+        }
+        .panel-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 14px; font-weight: 600; }
+
+        /* Confidence Bar */
+        .confidence-bar-container { height: 10px; background: var(--bg-tertiary); border-radius: 5px; overflow: hidden; margin-bottom: 8px; }
+        .confidence-bar-fill {
+            height: 100%; border-radius: 5px; transition: width 0.6s ease;
+            background: linear-gradient(90deg, var(--accent-red), var(--accent-gold), var(--accent-green));
+            width: 55%;
+        }
+        .confidence-text { font-size: 14px; color: var(--text-secondary); }
+
+        /* Toggle Row */
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .toggle-row:last-child { border-bottom: none; }
+        .toggle-label { font-size: 14px; color: var(--text-primary); }
+        .toggle-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .toggle-switch { position: relative; width: 48px; height: 26px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
         .toggle-slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: #444;
-            border-radius: 30px;
-            transition: 0.3s;
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--bg-tertiary); border-radius: 26px; transition: 0.3s;
         }
         .toggle-slider:before {
-            position: absolute;
-            content: "";
-            height: 20px;
-            width: 20px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            border-radius: 50%;
-            transition: 0.3s;
+            position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+            background-color: white; border-radius: 50%; transition: 0.3s;
         }
-        .toggle input:checked + .toggle-slider { background-color: #00C853; }
-        .toggle input:checked + .toggle-slider:before { transform: translateX(24px); }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 8px 5px; text-align: left; font-size: 13px; border-bottom: 1px solid #444; }
-        th { color: #FFD700; }
-        .buy-cell { color: #00FF88; }
-        .sell-cell { color: #FF6B4A; }
-        .status { text-align: center; font-size: 13px; color: #AAA; margin-top: 10px; }
+        .toggle-switch input:checked + .toggle-slider { background-color: var(--accent-green); }
+        .toggle-switch input:checked + .toggle-slider:before { transform: translateX(22px); }
+
+        /* ─── SIGNAL HISTORY ─── */
+        .history-card {
+            background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px;
+            padding: 20px;
+        }
+        .history-table { width: 100%; border-collapse: collapse; }
+        .history-table th {
+            text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+            color: var(--text-muted); padding-bottom: 12px; border-bottom: 1px solid var(--border);
+        }
+        .history-table td {
+            padding: 12px 8px; font-size: 14px; border-bottom: 1px solid var(--bg-tertiary);
+        }
+        .history-table tr:last-child td { border-bottom: none; }
+        .signal-buy { color: var(--accent-green); font-weight: 600; }
+        .signal-sell { color: var(--accent-red); font-weight: 600; }
+        .empty-history { text-align: center; color: var(--text-muted); padding: 24px !important; }
+
+        /* ─── FOOTER ─── */
+        .footer-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 0; margin-top: 8px; border-top: 1px solid var(--border);
+        }
+        .last-update { font-size: 12px; color: var(--text-muted); }
+        .countdown-badge {
+            background: var(--bg-tertiary); color: var(--text-secondary);
+            padding: 6px 14px; border-radius: 100px; font-size: 12px; font-weight: 500;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .price-header-row { flex-direction: column; align-items: center; text-align: center; }
+            .price-value { font-size: 42px; }
+            .levels-grid, .indicators-grid { grid-template-columns: 1fr 1fr; }
+            .two-column-grid { grid-template-columns: 1fr; }
+            .navbar { padding: 12px 16px; }
+            .container { padding: 16px; }
+        }
     </style>
 </head>
 <body>
+
+    <!-- ─── NAVBAR ─── -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <div class="nav-brand-icon">P</div>
+            <div class="nav-brand-text">
+                <h1>PMFX GOLD BOT</h1>
+                <p>XAU/USD • Spot Gold</p>
+            </div>
+        </div>
+        <div class="nav-status">
+            <span class="status-indicator"><span class="status-dot"></span> System Online</span>
+            <span class="market-status" id="marketStatus">Market Open</span>
+        </div>
+    </nav>
+
     <div class="container">
-        <div class="header">
-            <h1>💰 PMFX GOLD BOT</h1>
-            <p>XAU/USD — Spot Gold</p>
-        </div>
 
-        <div class="timer" id="countdown">Next update in: 30s</div>
-
-        <div class="price-card">
-            <div class="price" id="price">--</div>
-            <div class="signal-badge hold" id="signal">HOLD</div>
-        </div>
-
-        <div class="grid">
-            <div class="box">
-                <div class="box-label">ENTRY</div>
-                <div class="box-value" id="entry">--</div>
-            </div>
-            <div class="box">
-                <div class="box-label">STOP LOSS</div>
-                <div class="box-value" id="sl">--</div>
-            </div>
-            <div class="box">
-                <div class="box-label">TAKE PROFIT</div>
-                <div class="box-value" id="tp">--</div>
+        <!-- ─── MAIN PRICE + SIGNAL ─── -->
+        <div class="price-main-card">
+            <div class="price-header-row">
+                <div class="price-left">
+                    <span class="instrument-label">GOLD / US DOLLAR • SPOT</span>
+                    <div class="price-value" id="price">--</div>
+                    <div class="price-meta">
+                        <span>Updated: <span id="lastUpdateShort">--</span></span>
+                    </div>
+                </div>
+                <div class="signal-badge-lg hold" id="signal">HOLD</div>
             </div>
         </div>
 
-        <div class="grid">
-            <div class="box">
-                <div class="box-label">RSI</div>
-                <div class="box-value" id="rsi">--</div>
-            </div>
-            <div class="box">
-                <div class="box-label">SMA 5</div>
-                <div class="box-value" id="sma5">--</div>
-            </div>
-            <div class="box">
-                <div class="box-label">SMA 10</div>
-                <div class="box-value" id="sma10">--</div>
-            </div>
-        </div>
-
-        <div class="confidence-card">
-            <h4>SIGNAL CONFIDENCE</h4>
-            <div class="confidence-bar">
-                <div class="confidence-fill" id="confidence-bar"></div>
-            </div>
-            <p style="text-align:center; margin-top:8px; font-size:14px;" id="confidence-text">--%</p>
-        </div>
-
-        <div class="settings-card">
-            <h4>🔔 ALERT SETTINGS</h4>
-            <div class="toggle-row">
-                <span>Sound Alerts</span>
-                <label class="toggle">
-                    <input type="checkbox" id="soundToggle">
-                    <span class="toggle-slider"></span>
-                </label>
-            </div>
-            <div class="toggle-row">
-                <span>Push Notifications</span>
-                <label class="toggle">
-                    <input type="checkbox" id="pushToggle">
-                    <span class="toggle-slider"></span>
-                </label>
+        <!-- ─── TRADE LEVELS ─── -->
+        <div class="grid-section">
+            <div class="section-title">Trade Levels</div>
+            <div class="levels-grid">
+                <div class="level-card">
+                    <div class="level-label">Entry Price</div>
+                    <div class="level-value" id="entry">--</div>
+                </div>
+                <div class="level-card">
+                    <div class="level-label">Stop Loss</div>
+                    <div class="level-value" id="sl">--</div>
+                </div>
+                <div class="level-card">
+                    <div class="level-label">Take Profit</div>
+                    <div class="level-value" id="tp">--</div>
+                </div>
             </div>
         </div>
 
+        <!-- ─── INDICATORS ─── -->
+        <div class="grid-section">
+            <div class="section-title">Technical Indicators</div>
+            <div class="indicators-grid">
+                <div class="indicator-card">
+                    <div class="ind-label">RSI (14)</div>
+                    <div class="ind-value" id="rsi">--</div>
+                </div>
+                <div class="indicator-card">
+                    <div class="ind-label">SMA 5</div>
+                    <div class="ind-value" id="sma5">--</div>
+                </div>
+                <div class="indicator-card">
+                    <div class="ind-label">SMA 10</div>
+                    <div class="ind-value" id="sma10">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── CONFIDENCE + ALERTS ─── -->
+        <div class="two-column-grid">
+            <div class="panel-card">
+                <div class="panel-title">Signal Confidence</div>
+                <div class="confidence-bar-container">
+                    <div class="confidence-bar-fill" id="confidence-bar"></div>
+                </div>
+                <div class="confidence-text"><strong id="confidence-text">55%</strong> &nbsp; <span style="color:var(--text-muted); font-size:12px;">Strength of current conditions</span></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-title">Alert Settings</div>
+                <div class="toggle-row">
+                    <div>
+                        <div class="toggle-label">🔔 Sound Alerts</div>
+                        <div class="toggle-desc">Beep on new signal</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="soundToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div>
+                        <div class="toggle-label">📱 Push Notifications</div>
+                        <div class="toggle-desc">Browser push alerts</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="pushToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── SIGNAL HISTORY ─── -->
         <div class="history-card">
-            <h4>📋 SIGNAL HISTORY</h4>
-            <table id="historyTable">
+            <div class="panel-title">Signal History</div>
+            <table class="history-table">
                 <thead>
                     <tr>
                         <th>Time</th>
@@ -207,162 +313,6 @@
                     </tr>
                 </thead>
                 <tbody id="historyBody">
-                    <tr><td colspan="3" style="text-align:center; color:#888;">Waiting for first signal...</td></tr>
+                    <tr><td colspan="3" class="empty-history">No signals yet — waiting for market movement</td></tr>
                 </tbody>
             </table>
-        </div>
-
-        <div class="status" id="last-update">Last updated: --</div>
-    </div>
-
-    <script>
-        // State
-        let lastSignal = 'HOLD';
-        let countdown = 30;
-        let history = JSON.parse(localStorage.getItem('signalHistory') || '[]');
-        let soundEnabled = localStorage.getItem('soundEnabled') === 'true';
-        let pushEnabled = localStorage.getItem('pushEnabled') === 'true';
-
-        // Elements
-        const soundToggle = document.getElementById('soundToggle');
-        const pushToggle = document.getElementById('pushToggle');
-        const historyBody = document.getElementById('historyBody');
-
-        // Init toggles
-        soundToggle.checked = soundEnabled;
-        pushToggle.checked = pushEnabled;
-
-        soundToggle.addEventListener('change', () => {
-            soundEnabled = soundToggle.checked;
-            localStorage.setItem('soundEnabled', soundEnabled);
-        });
-        pushToggle.addEventListener('change', async () => {
-            pushEnabled = pushToggle.checked;
-            localStorage.setItem('pushEnabled', pushEnabled);
-            if (pushEnabled && 'Notification' in window && Notification.permission !== 'granted') {
-                await Notification.requestPermission();
-            }
-        });
-
-        // Play alert sound
-        function playAlert(signal) {
-            if (!soundEnabled) return;
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain); gain.connect(ctx.destination);
-                if (signal === 'BUY') {
-                    osc.frequency.setValueAtTime(523, ctx.currentTime);
-                    osc.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
-                } else {
-                    osc.frequency.setValueAtTime(440, ctx.currentTime);
-                    osc.frequency.setValueAtTime(330, ctx.currentTime + 0.1);
-                }
-                osc.type = 'sine';
-                gain.gain.setValueAtTime(0.25, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
-                osc.start(ctx.currentTime);
-                osc.stop(ctx.currentTime + 0.3);
-            } catch (e) {}
-        }
-
-        // Send browser push notification
-        function sendPush(title, body) {
-            if (!pushEnabled) return;
-            if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification(title, { body, icon: 'https://i.imgur.com/9ZbKxL9.png' });
-            }
-        }
-
-        // Update history display
-        function updateHistoryUI() {
-            if (history.length === 0) {
-                historyBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#888;">Waiting for first signal...</td></tr>';
-                return;
-            }
-            historyBody.innerHTML = history.slice(-10).reverse().map(item => `
-                <tr>
-                    <td>${item.time}</td>
-                    <td class="${item.signal.toLowerCase()}-cell">${item.signal}</td>
-                    <td>${item.price}</td>
-                </tr>
-            `).join('');
-        }
-
-        // Add signal to history
-        function addToHistory(signal, price) {
-            const time = new Date().toLocaleTimeString();
-            history.push({ time, signal, price });
-            if (history.length > 50) history.shift();
-            localStorage.setItem('signalHistory', JSON.stringify(history));
-            updateHistoryUI();
-        }
-
-        // Fetch & update
-        async function fetchSignal() {
-            try {
-                const res = await fetch('/signal');
-                const data = await res.json();
-                
-                if (data.error) return;
-
-                document.getElementById('price').textContent = data.live_price;
-                document.getElementById('entry').textContent = data.entry;
-                document.getElementById('sl').textContent = data.stop_loss;
-                document.getElementById('tp').textContent = data.take_profit;
-                document.getElementById('rsi').textContent = data.rsi;
-                document.getElementById('sma5').textContent = data.sma5;
-                document.getElementById('sma10').textContent = data.sma10;
-
-                const signalEl = document.getElementById('signal');
-                signalEl.textContent = data.signal;
-                signalEl.className = 'signal-badge';
-
-                // New signal detected — trigger alerts
-                if (data.signal !== 'HOLD' && data.signal !== lastSignal) {
-                    signalEl.classList.add('new');
-                    setTimeout(() => signalEl.classList.remove('new'), 3000);
-                    playAlert(data.signal);
-                    sendPush(`📢 ${data.signal} SIGNAL`, `XAU/USD @ ${data.live_price}`);
-                    addToHistory(data.signal, data.live_price);
-                }
-
-                if (data.signal === 'BUY') signalEl.classList.add('buy');
-                else if (data.signal === 'SELL') signalEl.classList.add('sell');
-                else signalEl.classList.add('hold');
-
-                lastSignal = data.signal;
-
-                // Confidence
-                let confidence = 50;
-                if (data.rsi) {
-                    if (data.signal === 'BUY' && data.rsi < 50) confidence = Math.min(95, 50 + (50 - data.rsi));
-                    else if (data.signal === 'SELL' && data.rsi > 50) confidence = Math.min(95, 50 + (data.rsi - 50));
-                    else confidence = 55;
-                }
-                document.getElementById('confidence-bar').style.width = confidence + '%';
-                document.getElementById('confidence-text').textContent = Math.round(confidence) + '%';
-
-                const now = new Date();
-                document.getElementById('last-update').textContent = 'Last updated: ' + now.toLocaleTimeString();
-            } catch (e) {
-                console.log('Fetch error:', e);
-            }
-        }
-
-        // Countdown timer
-        function updateCountdown() {
-            countdown--;
-            if (countdown <= 0) countdown = 30;
-            document.getElementById('countdown').textContent = `Next update in: ${countdown}s`;
-        }
-
-        // Init
-        updateHistoryUI();
-        fetchSignal();
-        setInterval(fetchSignal, 30000);
-        setInterval(updateCountdown, 1000);
-    </script>
-</body>
-</html>
