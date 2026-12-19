@@ -126,9 +126,9 @@ def get_signal():
     except Exception as e:
         return {"error": str(e)}
 
-@app.get("/")
-def read_root():
-    return FileResponse("dashboard.html")
+@app.get("/manifest.json")
+def get_manifest():
+    return FileResponse("manifest.json", media_type="application/manifest+json")
 
 # ─── Background Market Checker ───
 def market_check():
