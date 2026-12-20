@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PMFX GOLD">
+<meta name="theme-color" content="#6b21a8">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMFX GOLD BOT</title>
+    <style>
+        :root {
+            --bg: #12061a;
+            --card: #2a1040;
+            --card-soft: #381c54;
+            --accent: #9d4edd;
+            --accent-soft: #c77dff;
+            --buy: #10b981;
+            --sell: #ef4444;
+            --text: #f3e8ff;
+            --muted: #b8a0d6;
+            --warn: #f59e0b;
+            --hold: #6366f1;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, sans-serif;
+        }
+        body {
+            background: linear-gradient(160deg, var(--bg) 0%, #1e0b2e 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+        @media (min-width: 768px) {
+            body { max-width: 700px; padding: 24px; }
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 24px;
+        }
+        .brand-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .brand h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent-soft);
+        }
+        .tagline {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        .status-badge {
+            background: rgba(157,78,221,0.15);
+            color: var(--accent-soft);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .sgt-note {
+            background: rgba(239,68,68,0.08);
+            color: #f8c4c4;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        }
+        .card-title {
+            font-size: 15px;
+            color: var(--muted);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Price + Signal */
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        .price-label {
+            font-size: 14px;
+            color: var(--muted);
+        }
+        .price-value {
+            font-size: 42px;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+        .signal-btn {
+            padding: 12px 28px;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            cursor: default;
+        }
+        .signal-hold { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+        .signal-buy { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+        .signal-sell { background: rgba(239,68,68,0.15); color: #fca5a5; }
+        .auto-refresh {
+            text-align: right;
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .stat-card {
+            background: var(--card-soft);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-label {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+        }
+        .win { color: var(--buy); }
+        .loss { color: var(--sell); }
+        .open { color: #facc15; }
+
+        /* Trade Levels */
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .level-card {
+            background: var(--card-soft);
+            border-radius: 12px;
+            padding: 14px 10px;
+            text-align: center;
+        }
+        .level-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .level-value {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .sl-color { color: var(--sell); }
+        .tp-color { color: var(--buy); }
+
+        /* Confidence Bar */
+        .confidence-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .confidence-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent-soft);
+        }
+        .bar-container {
+            height: 10px;
+            background: var(--card-soft);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .bar-fill {
+            height: 100%;
+            width: 55%;
+            background: linear-gradient(90deg, var(--accent), var(--sell));
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+        .indicators {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.8;
+        }
+        .indicators span { color: var(--text); }
+
+        /* Checklist */
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        .check-on {
+            background: rgba(16,185,129,0.1);
+            color: #bbf7d0;
+        }
+        .check-off {
+            background: var(--card-soft);
+            color: var(--muted);
+        }
+        .check-icon { font-weight: bold; font-size: 16px; }
+
+        /* Trade Log */
+        .log-table {
+            width: 100%;
+            font-size: 13px;
+        }
+        .log-table th {
+            text-align: left;
+            color: var(--muted);
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--card-soft);
+        }
+        .log-table td {
+            padding: 8px 4px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .empty-log {
+            color: var(--muted);
+            font-style: italic;
+            padding: 16px 0;
+            text-align: center;
+        }
+
+        /* Alert Buttons */
+        .alert-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .alert-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: default;
+        }
+        .btn-on { background: rgba(16,185,129,0.15); color: #bbf7d0; }
+        .btn-off { background: var(--card-soft); color: var(--muted); }
+        .alert-note {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 24px;
+            padding-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <div class="header">
+        <div class="brand-row">
+            <div>
+                <div class="brand">
+                    <span>💰</span>
+                    <h1>PMFX GOLD BOT</h1>
+                </div>
+                <p class="tagline">XAU/USD · Spot Gold · RSI + SMA + MACD Confluence</p>
+            </div>
+            <div>
+                <div class="status-badge" id="sourceBadge">🟡 DEMO DATA</div>
+                <div class="sgt-note">● Opens ~21:00 SGT</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRICE + SIGNAL CARD -->
+    <div class="card">
+        <div class="price-row">
+            <div>
+                <p class="price-label">LIVE PRICE (USD/oz)</p>
+                <p class="price-value" id="livePrice">—</p>
+            </div>
+            <button class="signal-btn signal-hold" id="signalBtn">HOLD</button>
+        </div>
+        <p class="auto-refresh">Auto · <span id="refreshInt">30</span>s</p>
+    </div>
+
+    <!-- PERFORMANCE STATS -->
+    <div class="card">
+        <h3 class="card-title">📊 PERFORMANCE STATS · WIN-RATE TRACKER</h3>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">WIN RATE</div>
+                <div class="stat-value" style="color: #facc15;" id="winRate">0%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">WINS</div>
+                <div class="stat-value win">0 ✓</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">LOSSES</div>
+                <div class="stat-value loss">0 ✗</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">OPEN TRADES</div>
+                <div class="stat-value open">0 🟡</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRADE LEVELS -->
+    <div class="card">
+        <h3 class="card-title">🎯 TRADE LEVELS</h3>
+        <div class="levels-grid">
+            <div class="level-card">
+                <div class="level-label">ENTRY</div>
+                <div class="level-value" id="entryVal">—</div>
+            </div>
+            <div class="level-card">
+                <div class="level-label">STOP LOSS</div>
+                <div class="level-value sl-color" id="slVal">—</div>
+            </div>
+            <div class="level-card">
+                <div class="level-label">TAKE PROFIT</div>
+                <div class="level-value tp-color" id="tpVal">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIGNAL CONFIDENCE -->
+    <div class="card">
+        <h3 class="card-title">🧠 SIGNAL CONFIDENCE</h3>
+        <div class="confidence-row">
+            <span></span>
+            <span class="confidence-value" id="confVal">55%</span>
+        </div>
+        <div class="bar-container">
+            <div class="bar-fill" id="confBar" style="width: 55%;"></div>
+        </div>
+        <div class="indicators">
+            RSI (14): <span id="rsiVal">50</span><br>
+            SMA 5: <span id="sma5Val">--</span> · SMA 10: <span id="sma10Val">--</span><br>
+            MACD Histogram: <span id="macdVal">warming up...</span><br>
+            📍 Support: <span id="supVal">--</span> · Resistance: <span id="resVal">--</span>
+        </div>
+    </div>
+
+    <!-- CONFLUENCE CHECKLIST -->
+    <div class="card">
+        <h3 class="card-title">🔍 WHY THIS SIGNAL? (CONFLUENCE CHECKLIST)</h3>
+        <div id="checklist">
+            <div class="check-item check-off" data-key="trendUp">
+                <span class="check-icon">☐</span> Trend UP (price above SMA10)
+            </div>
+            <div class="check-item check-off" data-key="trendDown">
+                <span class="check-icon">☐</span> Trend DOWN (price below SMA10)
+            </div>
+            <div class="check-item check-off" data-key="rsiBuy">
+                <span class="check-icon">☐</span> RSI in 30–60 BUY zone
+            </div>
+            <div class="check-item check-off" data-key="rsiSell">
+                <span class="check-icon">☐</span> RSI in 40–70 SELL zone
+            </div>
+            <div class="check-item check-off" data-key="aboveSma5">
+                <span class="check-icon">☐</span> Price above SMA5
+            </div>
+            <div class="check-item check-off" data-key="belowSma5">
+                <span class="check-icon">☐</span> Price below SMA5
+            </div>
+            <div class="check-item check-off" data-key="macdUp">
+                <span class="check-icon">☐</span> MACD histogram rising (momentum UP)
+            </div>
+            <div class="check-item check-off" data-key="macdDown">
+                <span class="check-icon">☐</span> MACD histogram falling (momentum DOWN)
+            </div>
+            <div class="check-item check-off" data-key="volOk">
+                <span class="check-icon">☐</span> Volatility high enough to trade (not dead flat)
+            </div>
+            <div class="check-item check-off" data-key="nearSupport">
+                <span class="check-icon">☐</span> Price near support (good BUY zone)
+            </div>
+            <div class="check-item check-off" data-key="nearResistance">
+                <span class="check-icon">☐</span> Price near resistance (good SELL zone)
+            </div>
+        </div>
+    </div>
+
+    <!-- TRADE LOG -->
+    <div class="card">
+        <h3 class="card-title">📝 TRADE LOG · AUTO TRACKED TO TP / SL</h3>
+        <table class="log-table">
+            <thead>
+                <tr>
+                    <th>TIME</th>
+                    <th>SIGNAL</th>
+                    <th>ENTRY</th>
+                    <th>CONF.</th>
+                    <th>RESULT</th>
+                </tr>
+            </thead>
+            <tbody id="tradeLog">
+                <tr>
+                    <td colspan="5" class="empty-log">No trade signals yet — BUY/SELL entries appear here and are auto-tracked to TP/SL.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="card">
+        <h3 class="card-title">🔔 ALERTS</h3>
+        <div class="alert-buttons">
+            <button class="alert-btn btn-on">🔊 Sound: On</button>
+            <button class="alert-btn btn-off">🔕 Push Alerts: Off</button>
+        </div>
+        <p class="alert-note">Telegram alerts are sent automatically on each BUY/SELL signal. The bot marks a trade WIN when TP is hit and LOSS when SL is hit — check the Win Rate above over time.</p>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        Last update: <span id="lastUpdate">2026-12-20 06:50:28</span> · PMFX GOLD BOT · RSI + SMA + MACD · Data via MT5
+    </div>
+
+    <script>
+        const API = 'http://127.0.0.1:5000';
+        let lastPrice = null;
+
+        // Update main price & signal
+        async function updateMain() {

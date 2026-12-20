@@ -1,21 +1,24 @@
 {
-  "name": "PMFX GOLD BOT",
-  "short_name": "PMFX Gold",
-  "description": "XAU/USD Smart Trading Signals",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#0A0A0F",
-  "theme_color": "#D4AF37",
-  "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+    "name": "PMFX GOLD BOT",
+    "short_name": "PMFX GOLD",
+    "description": "XAU/USD Spot Gold · RSI + SMA + MACD Confluence Live Signals",
+    "start_url": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "theme_color": "#6b21a8",
+    "background_color": "#12061a",
+    "icons": [
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
 }
